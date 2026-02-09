@@ -1,0 +1,212 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* CAFlow AI Color System - Trust & Professionalism */
+    /* Primary: Deep Blue - Trust, Professionalism */
+    --primary: 222 84% 45%;
+    --primary-foreground: 0 0% 100%;
+
+    /* Secondary: Slate - Neutral, Professional */
+    --secondary: 215 20% 65%;
+    --secondary-foreground: 222 47% 11%;
+
+    /* Accent: Emerald - Success, Growth */
+    --accent: 158 64% 42%;
+    --accent-foreground: 0 0% 100%;
+
+    /* Background & Foreground */
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+
+    /* Card */
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    /* Popover */
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    /* Muted */
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
+
+    /* Border */
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+
+    /* Ring */
+    --ring: 222 84% 45%;
+
+    /* Radius */
+    --radius: 0.5rem;
+
+    /* Status Colors */
+    --success: 142 76% 36%;
+    --warning: 38 92% 50%;
+    --error: 0 84% 60%;
+    --info: 199 89% 48%;
+
+    /* Compliance-specific */
+    --overdue: 0 84% 60%;
+    --due-soon: 38 92% 50%;
+    --on-track: 142 76% 36%;
+    --completed: 158 64% 42%;
+  }
+
+  .dark {
+    --background: 222 47% 11%;
+    --foreground: 210 40% 98%;
+
+    --card: 222 47% 14%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 222 47% 14%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 217 91% 60%;
+    --primary-foreground: 222 47% 11%;
+
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 158 64% 52%;
+    --accent-foreground: 222 47% 11%;
+
+    --border: 217 33% 17%;
+    --input: 217 33% 17%;
+
+    --ring: 217 91% 60%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}
+
+@layer components {
+  /* Status badges */
+  .badge-success {
+    @apply bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100;
+  }
+  .badge-warning {
+    @apply bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100;
+  }
+  .badge-error {
+    @apply bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100;
+  }
+  .badge-info {
+    @apply bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100;
+  }
+
+  /* Task status colors */
+  .status-pending {
+    @apply bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300;
+  }
+  .status-in-progress {
+    @apply bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300;
+  }
+  .status-completed {
+    @apply bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300;
+  }
+  .status-overdue {
+    @apply bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300;
+  }
+
+  /* Risk level indicators */
+  .risk-low {
+    @apply bg-green-100 text-green-800 border-green-200;
+  }
+  .risk-medium {
+    @apply bg-yellow-100 text-yellow-800 border-yellow-200;
+  }
+  .risk-high {
+    @apply bg-orange-100 text-orange-800 border-orange-200;
+  }
+  .risk-critical {
+    @apply bg-red-100 text-red-800 border-red-200;
+  }
+
+  /* Card variants */
+  .card-elevated {
+    @apply bg-card shadow-md hover:shadow-lg transition-shadow;
+  }
+  .card-interactive {
+    @apply bg-card border hover:border-primary/50 hover:shadow-md transition-all cursor-pointer;
+  }
+
+  /* Dashboard stat cards */
+  .stat-card {
+    @apply p-6 rounded-lg border bg-card;
+  }
+  .stat-card-primary {
+    @apply stat-card border-l-4 border-l-primary;
+  }
+  .stat-card-success {
+    @apply stat-card border-l-4 border-l-green-500;
+  }
+  .stat-card-warning {
+    @apply stat-card border-l-4 border-l-yellow-500;
+  }
+  .stat-card-error {
+    @apply stat-card border-l-4 border-l-red-500;
+  }
+}
+
+@layer utilities {
+  /* Animation utilities */
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-in-out;
+  }
+  .animate-slide-up {
+    animation: slideUp 0.3s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes slideUp {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  /* Scrollbar styling */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted-foreground)) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: hsl(var(--muted-foreground));
+    border-radius: 3px;
+  }
+}

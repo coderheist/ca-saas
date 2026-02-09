@@ -1,0 +1,1474 @@
+// ===========================================
+// CAFlow AI - Prisma Database Schema
+// ===========================================
+// This schema implements multi-tenant architecture
+// with firm-level data isolation for CA practices
+// ===========================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ===========================================
+// AUTHENTICATION & USER MANAGEMENT
+// ===========================================
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  phone         String?
+  
+  // Auth.js required fields
+  accounts      Account[]
+  sessions      Session[]
+  
+  // Application relationships
+  ownedFirms    Firm[]          @relation("FirmOwner")
+  firmMembers   FirmMember[]
+  aiLogs        AILog[]
+  activities    ActivityLog[]
+  auditLogs     AuditLog[]
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  deletedAt     DateTime? // Soft delete support
+
+  @@index([email])
+  @@index([deletedAt])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ===========================================
+// FIRM & MULTI-TENANCY
+// ===========================================
+
+// Represents a CA firm - the primary tenant boundary
+model Firm {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique  // URL-friendly identifier
+  
+  // Firm details
+  registrationNo  String?  // CA firm registration number
+  gstin           String?  // Firm's GSTIN
+  pan             String?  // Firm's PAN
+  address         String?
+  city            String?
+  state           String?
+  pincode         String?
+  phone           String?
+  email           String?
+  website         String?
+  logo            String?
+  
+  // Ownership
+  ownerId         String
+  owner           User     @relation("FirmOwner", fields: [ownerId], references: [id])
+  
+  // Relationships (all data scoped to firm)
+  members         FirmMember[]
+  clients         Client[]
+  complianceTasks ComplianceTask[]
+  gstReturns      GSTReturn[]
+  reconciliations GSTReconciliation[]
+  reconciliationRuns GSTReconciliationRun[] @relation("FirmReconciliationRuns")
+  notices         Notice[]
+  aiLogs          AILog[]
+  documents       Document[]
+  activities      ActivityLog[]
+  
+  // Communication
+  communicationLogs     CommunicationLog[]
+  communicationSettings CommunicationSettings?
+  usageMetrics          UsageMetric[]
+  
+  // Audit & Security
+  auditLogs       AuditLog[]
+  
+  // Subscription
+  subscription    Subscription?
+  
+  // Settings
+  settings        FirmSettings?
+  
+  // Timestamps
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  deletedAt       DateTime? // Soft delete support
+
+  @@index([ownerId])
+  @@index([slug])
+  @@index([deletedAt])
+}
+
+// Firm members with role-based access
+model FirmMember {
+  id        String   @id @default(cuid())
+  
+  firmId    String
+  firm      Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  role      FirmRole @default(CA_STAFF)
+  
+  // Permissions (granular access control)
+  canManageClients    Boolean @default(true)
+  canManageCompliance Boolean @default(true)
+  canViewReports      Boolean @default(true)
+  canManageBilling    Boolean @default(false)
+  canInviteMembers    Boolean @default(false)
+  
+  // Status
+  isActive  Boolean  @default(true)
+  invitedAt DateTime @default(now())
+  joinedAt  DateTime?
+  
+  // Client assignments
+  clientAssignments ClientAssignment[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime? // Soft delete support
+
+  @@unique([firmId, userId])
+  @@index([firmId])
+  @@index([userId])
+  @@index([deletedAt])
+}
+
+enum FirmRole {
+  CA_OWNER         // Full access, billing, can delete firm
+  CA_PARTNER       // Almost full access, no billing/delete
+  CA_STAFF         // Limited access, assigned clients
+  BUSINESS_CLIENT  // Client portal access only
+}
+
+// Firm-specific settings
+model FirmSettings {
+  id                    String   @id @default(cuid())
+  
+  firmId                String   @unique
+  firm                  Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Compliance settings
+  defaultGstDueDay      Int      @default(20)  // Default GST filing due day
+  reminderDaysBefore    Int      @default(3)   // Days before due date to send reminders
+  autoGenerateTasks     Boolean  @default(true)
+  
+  // AI settings
+  enableAISuggestions   Boolean  @default(true)
+  aiModel               String   @default("gpt-4-turbo-preview")
+  
+  // Notification settings
+  emailNotifications    Boolean  @default(true)
+  smsNotifications      Boolean  @default(false)
+  
+  // Branding
+  primaryColor          String   @default("#0066CC")
+  
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+// ===========================================
+// CLIENT MANAGEMENT
+// ===========================================
+
+// Business clients managed by the CA firm
+model Client {
+  id              String   @id @default(cuid())
+  
+  // Firm relationship (data isolation)
+  firmId          String
+  firm            Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Business details
+  businessName    String
+  tradeName       String?
+  gstin           String?
+  pan             String
+  entityType      EntityType
+  
+  // Contact details
+  contactPerson   String
+  email           String
+  phone           String
+  
+  // Address
+  address         String?
+  city            String?
+  state           String
+  pincode         String?
+  
+  // Compliance info
+  gstRegistered   Boolean  @default(false)
+  gstType         GSTType?
+  filingFrequency FilingFrequency?
+  financialYear   String?  // e.g., "2024-25"
+  
+  // Optional client portal access
+  portalUserId    String?  // Links to User if client has portal access
+  
+  // Status
+  status          ClientStatus @default(ACTIVE)
+  onboardedAt     DateTime @default(now())
+  
+  // Relationships
+  complianceTasks ComplianceTask[]
+  gstReturns      GSTReturn[]
+  reconciliations GSTReconciliation[]
+  reconciliationRuns GSTReconciliationRun[] @relation("ClientReconciliationRuns")
+  notices         Notice[]
+  documents       Document[]
+  assignments     ClientAssignment[]
+  communicationLogs CommunicationLog[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  deletedAt       DateTime? // Soft delete support
+
+  @@unique([firmId, gstin])
+  @@unique([firmId, pan])
+  @@index([firmId])
+  @@index([gstin])
+  @@index([pan])
+  @@index([deletedAt])
+}
+
+// Client assignment to CA staff members
+model ClientAssignment {
+  id            String   @id @default(cuid())
+  
+  clientId      String
+  client        Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  
+  firmMemberId  String
+  firmMember    FirmMember @relation(fields: [firmMemberId], references: [id], onDelete: Cascade)
+  
+  createdAt     DateTime @default(now())
+  deletedAt     DateTime? // Soft delete support
+
+  @@unique([clientId, firmMemberId])
+  @@index([clientId])
+  @@index([firmMemberId])
+  @@index([deletedAt])
+}
+
+enum EntityType {
+  INDIVIDUAL
+  HUF
+  PARTNERSHIP
+  LLP
+  PRIVATE_LIMITED
+  PUBLIC_LIMITED
+  OPC
+  TRUST
+  SOCIETY
+  AOP_BOI
+  GOVERNMENT
+}
+
+enum GSTType {
+  REGULAR
+  COMPOSITION
+  CASUAL
+  SEZ
+  NON_RESIDENT
+}
+
+enum FilingFrequency {
+  MONTHLY
+  QUARTERLY
+  ANNUALLY
+}
+
+enum ClientStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+// ===========================================
+// COMPLIANCE MANAGEMENT
+// ===========================================
+
+// Compliance tasks/calendar items
+model ComplianceTask {
+  id              String   @id @default(cuid())
+  
+  // Tenant isolation
+  firmId          String
+  firm            Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Client association
+  clientId        String
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  
+  // Task details
+  title           String
+  description     String?
+  taskType        ComplianceTaskType
+  period          String?   // YYYY-MM for monthly, YYYY for annual, YYYY-Q1 for quarterly
+  
+  // Dates
+  dueDate         DateTime
+  completedAt     DateTime?
+  completedById   String?  // User who completed the task
+  
+  // Status tracking
+  status          TaskStatus @default(PENDING)
+  priority        TaskPriority @default(MEDIUM)
+  
+  // Assignment
+  assignedToId    String?
+  
+  // Linked entities
+  gstReturnId     String?  @unique
+  gstReturn       GSTReturn? @relation(fields: [gstReturnId], references: [id])
+  
+  noticeId        String?  @unique
+  notice          Notice?  @relation(fields: [noticeId], references: [id])
+  
+  // Notes and reminders
+  notes           String?
+  reminderSent    Boolean  @default(false)
+  reminderSentAt  DateTime?
+  
+  // Communication tracking
+  communicationLogs CommunicationLog[]
+  reminderTracker   ReminderTracker?
+  
+  // Override tracking
+  overrideReason  String?
+  overriddenAt    DateTime?
+  overriddenById  String?
+  
+  // Auto-generated or manual
+  isAutoGenerated Boolean  @default(false)
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  deletedAt       DateTime? // Soft delete
+
+  @@unique([clientId, taskType, period]) // Unique per client/type/period
+  @@index([firmId])
+  @@index([clientId])
+  @@index([dueDate])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+enum ComplianceTaskType {
+  // GST
+  GSTR1_FILING
+  GSTR3B_FILING
+  GSTR9_FILING
+  GSTR9C_FILING
+  GST_RECONCILIATION
+  GST_PAYMENT
+  
+  // Income Tax
+  ITR_FILING
+  ADVANCE_TAX
+  TDS_RETURN
+  TDS_PAYMENT
+  
+  // ROC
+  ANNUAL_RETURN
+  BOARD_MEETING
+  AGM
+  
+  // Other
+  NOTICE_RESPONSE
+  AUDIT
+  CUSTOM
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  OVERDUE
+  CANCELLED
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+// ===========================================
+// GST MANAGEMENT
+// ===========================================
+
+// GST return tracking (not filing)
+model GSTReturn {
+  id              String   @id @default(cuid())
+  
+  // Tenant isolation
+  firmId          String
+  firm            Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Client
+  clientId        String
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  
+  // Return details
+  returnType      GSTReturnType
+  period          String   // YYYY-MM format (e.g., "2024-01")
+  financialYear   String   // e.g., "2023-24"
+  
+  // Status workflow
+  status          GSTReturnStatus @default(DRAFT)
+  
+  // Financial summary
+  taxableValue    Decimal? @db.Decimal(15, 2)
+  igst            Decimal? @db.Decimal(15, 2)
+  cgst            Decimal? @db.Decimal(15, 2)
+  sgst            Decimal? @db.Decimal(15, 2)
+  cess            Decimal? @db.Decimal(15, 2)
+  totalTax        Decimal? @db.Decimal(15, 2)
+  
+  // Workflow tracking
+  preparedBy      String?  // User who prepared the return
+  preparedAt      DateTime?
+  filedBy         String?  // User who marked as filed
+  filedAt         DateTime?
+  arn             String?  // Acknowledgment Reference Number
+  
+  // Dates
+  dueDate         DateTime
+  
+  // Linked task
+  complianceTask  ComplianceTask?
+  
+  // Proofs (append-only)
+  proofs          GSTReturnProof[]
+  
+  // Notes
+  notes           String?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  deletedAt       DateTime? // Soft delete - never hard delete
+
+  @@unique([clientId, returnType, period])
+  @@index([firmId])
+  @@index([clientId])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+// Immutable proof uploads for GST returns (append-only)
+model GSTReturnProof {
+  id            String   @id @default(cuid())
+  
+  // Parent return
+  gstReturnId   String
+  gstReturn     GSTReturn @relation(fields: [gstReturnId], references: [id], onDelete: Cascade)
+  
+  // File info
+  fileName      String
+  fileUrl       String   // S3/storage URL
+  fileSize      Int      // bytes
+  mimeType      String
+  
+  // Audit info
+  uploadedBy    String   // User who uploaded
+  uploadedAt    DateTime @default(now())
+  
+  // Proof type
+  proofType     ProofType @default(FILING_ACKNOWLEDGMENT)
+  
+  // Notes
+  notes         String?
+
+  @@index([gstReturnId])
+}
+
+enum ProofType {
+  FILING_ACKNOWLEDGMENT  // ARN/acknowledgment PDF
+  PORTAL_SCREENSHOT      // Screenshot from GST portal
+  CHALLAN                // Payment challan
+  OTHER                  // Other supporting document
+}
+
+enum GSTReturnType {
+  GSTR1
+  GSTR2A
+  GSTR2B
+  GSTR3B
+  GSTR4
+  GSTR9
+  GSTR9C
+}
+
+enum GSTReturnStatus {
+  DRAFT             // Initial state - return created
+  PREPARED          // Return data prepared, ready for filing
+  FILED             // Filed on GST portal (proof required)
+}
+
+// GST Reconciliation Run
+model GSTReconciliationRun {
+  id              String   @id @default(cuid())
+  
+  // Tenant isolation
+  firmId          String
+  firm            Firm     @relation("FirmReconciliationRuns", fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Client
+  clientId        String
+  client          Client   @relation("ClientReconciliationRuns", fields: [clientId], references: [id], onDelete: Cascade)
+  
+  // Reconciliation period
+  period          String   // YYYY-MM format
+  
+  // Status
+  status          ReconciliationRunStatus @default(CREATED)
+  
+  // File references
+  booksFileUrl    String?  // Uploaded purchase register URL
+  booksFileName   String?
+  gstr2bFileUrl   String?  // Uploaded GSTR-2B URL
+  gstr2bFileName  String?
+  
+  // Summary metrics (populated after execution)
+  totalBooksInvoices    Int     @default(0)
+  totalGstr2bInvoices   Int     @default(0)
+  matchedCount          Int     @default(0)
+  missingIn2bCount      Int     @default(0)
+  missingInBooksCount   Int     @default(0)
+  amountMismatchCount   Int     @default(0)
+  
+  // Financial summary
+  booksItcAmount        Decimal? @db.Decimal(15, 2)
+  gstr2bItcAmount       Decimal? @db.Decimal(15, 2)
+  itcDifference         Decimal? @db.Decimal(15, 2)
+  
+  // Tolerance used
+  tolerancePercent      Decimal  @default(1.00) @db.Decimal(5, 2)
+  
+  // Audit
+  createdBy       String   // User who created the run
+  executedBy      String?  // User who executed
+  executedAt      DateTime?
+  
+  // Related data
+  invoices        ReconciliationInvoice[]
+  results         ReconciliationResult[]
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([clientId, period])
+  @@index([firmId])
+  @@index([clientId])
+  @@index([status])
+}
+
+// Individual invoices from either source
+model ReconciliationInvoice {
+  id              String   @id @default(cuid())
+  
+  runId           String
+  run             GSTReconciliationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  
+  // Source of this invoice
+  source          InvoiceSource  // BOOKS or GSTR_2B
+  
+  // Invoice details
+  gstin           String
+  vendorName      String?
+  invoiceNumber   String
+  invoiceDate     DateTime
+  
+  // Amounts
+  taxableValue    Decimal  @db.Decimal(15, 2)
+  igst            Decimal  @default(0) @db.Decimal(15, 2)
+  cgst            Decimal  @default(0) @db.Decimal(15, 2)
+  sgst            Decimal  @default(0) @db.Decimal(15, 2)
+  totalTax        Decimal  @db.Decimal(15, 2)
+  
+  // Original row number for traceability
+  rowNumber       Int?
+  
+  // Raw data preserved
+  rawData         Json?
+  
+  // Result linking
+  booksResults    ReconciliationResult[] @relation("BooksInvoiceResult")
+  gstr2bResults   ReconciliationResult[] @relation("Gstr2bInvoiceResult")
+  
+  createdAt       DateTime @default(now())
+
+  @@index([runId])
+  @@index([source])
+  @@index([gstin])
+  @@index([invoiceNumber])
+}
+
+// Reconciliation results - one per matched/unmatched pair
+model ReconciliationResult {
+  id              String   @id @default(cuid())
+  
+  runId           String
+  run             GSTReconciliationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  
+  // Bucket classification
+  bucket          ReconciliationBucket
+  
+  // Linked invoices (one or both depending on bucket)
+  booksInvoiceId  String?
+  booksInvoice    ReconciliationInvoice? @relation("BooksInvoiceResult", fields: [booksInvoiceId], references: [id])
+  
+  gstr2bInvoiceId String?
+  gstr2bInvoice   ReconciliationInvoice? @relation("Gstr2bInvoiceResult", fields: [gstr2bInvoiceId], references: [id])
+  
+  // For AMOUNT_MISMATCH - store the difference
+  taxableDiff     Decimal? @db.Decimal(15, 2)
+  taxDiff         Decimal? @db.Decimal(15, 2)
+  diffPercent     Decimal? @db.Decimal(5, 2)
+  
+  // Match confidence/notes
+  matchKey        String?  // The key used for matching (gstin_invoiceno)
+  notes           String?
+  
+  createdAt       DateTime @default(now())
+
+  @@index([runId])
+  @@index([bucket])
+  @@index([booksInvoiceId])
+  @@index([gstr2bInvoiceId])
+}
+
+enum ReconciliationRunStatus {
+  CREATED      // Run created, awaiting uploads
+  BOOKS_UPLOADED   // Purchase register uploaded
+  GSTR2B_UPLOADED  // GSTR-2B uploaded
+  READY        // Both files uploaded, ready to execute
+  PROCESSING   // Reconciliation in progress
+  COMPLETED    // Successfully completed
+  FAILED       // Failed with error
+}
+
+enum InvoiceSource {
+  BOOKS      // From purchase register
+  GSTR_2B    // From GSTR-2B
+}
+
+enum ReconciliationBucket {
+  MATCHED           // Perfect match - safe ITC
+  MISSING_IN_2B     // In books but not in 2B - risky ITC
+  MISSING_IN_BOOKS  // In 2B but not in books - vendor credit missed
+  AMOUNT_MISMATCH   // Found in both but amounts differ
+}
+
+// Keep the old model for backward compatibility but mark as legacy
+// GST Reconciliation (LEGACY - use GSTReconciliationRun instead)
+model GSTReconciliation {
+  id              String   @id @default(cuid())
+  
+  // Tenant isolation
+  firmId          String
+  firm            Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Client
+  clientId        String
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  
+  // Reconciliation period
+  period          String   // e.g., "Jan-2024"
+  financialYear   String
+  
+  // Source files
+  purchaseDataUrl String?  // Uploaded purchase register
+  gstr2bDataUrl   String?  // Uploaded GSTR-2B
+  
+  // Status
+  status          ReconciliationStatus @default(PENDING)
+  
+  // Summary
+  totalPurchaseRecords Int     @default(0)
+  totalGstr2bRecords   Int     @default(0)
+  matchedCount         Int     @default(0)
+  mismatchCount        Int     @default(0)
+  missingInGstr2b      Int     @default(0)
+  missingInPurchase    Int     @default(0)
+  
+  // Financial impact
+  itcAsPerBooks        Decimal? @db.Decimal(15, 2)
+  itcAsPerGstr2b       Decimal? @db.Decimal(15, 2)
+  itcDifference        Decimal? @db.Decimal(15, 2)
+  
+  // Detailed results stored as JSON
+  matchedItems         Json?
+  mismatchedItems      Json?
+  missingFromGstr2b    Json?
+  missingFromPurchase  Json?
+  
+  // Tolerance settings used
+  amountTolerance      Decimal  @default(1.00) @db.Decimal(10, 2)
+  
+  // Notes
+  notes                String?
+  
+  processedAt          DateTime?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@unique([clientId, period])
+  @@index([firmId])
+  @@index([clientId])
+}
+
+enum ReconciliationStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+// ===========================================
+// NOTICES & COMMUNICATIONS
+// ===========================================
+
+model Notice {
+  id              String   @id @default(cuid())
+  
+  // Tenant isolation
+  firmId          String
+  firm            Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Client
+  clientId        String
+  client          Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  
+  // Notice details
+  title           String
+  noticeType      NoticeType
+  department      Department
+  source          NoticeSource @default(MANUAL_UPLOAD)
+  
+  // Reference
+  referenceNumber String?
+  din             String?  // Document Identification Number
+  assessmentYear  String?
+  
+  // Dates
+  noticeDate      DateTime?
+  receivedDate    DateTime
+  dueDate         DateTime?
+  
+  // Document (immutable)
+  originalFileUrl String
+  originalFileName String
+  extractedText   String?  @db.Text  // Extracted text for AI processing
+  
+  // Upload tracking
+  uploadedById    String
+  
+  // Status
+  status          NoticeStatus @default(RECEIVED)
+  
+  // Response tracking
+  responseDate    DateTime?
+  responseFileUrl String?
+  
+  // Linked compliance task
+  complianceTask  ComplianceTask?
+  
+  // Versioned AI analyses (separate from inline fields)
+  analyses        NoticeAnalysis[]
+  
+  notes           String?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  deletedAt       DateTime?  // Soft delete
+
+  @@index([firmId])
+  @@index([clientId])
+  @@index([status])
+  @@index([deletedAt])
+}
+
+// Versioned AI analysis for notices (can regenerate)
+model NoticeAnalysis {
+  id              String   @id @default(cuid())
+  
+  // Parent notice
+  noticeId        String
+  notice          Notice   @relation(fields: [noticeId], references: [id], onDelete: Cascade)
+  
+  // AI-generated content
+  summary         String   @db.Text  // Plain English summary
+  sections        Json     // Array of identified sections
+  deadlines       Json     // Array of deadline objects
+  actionChecklist Json     // Array of action items (not legal advice)
+  keyPoints       Json     // Array of key points
+  riskLevel       RiskLevel
+  
+  // AI metadata
+  aiModel         String   // Model used (e.g., "gpt-4o", "gemini-pro")
+  promptVersion   String   // Version of prompt used for audit
+  tokensUsed      Int
+  processingTime  Int      // milliseconds
+  
+  // Safety validation
+  passedGuardrails Boolean @default(true)
+  guardrailNotes  String?  // Notes if content was filtered
+  
+  // Audit
+  createdById     String
+  createdAt       DateTime @default(now())
+
+  @@index([noticeId])
+  @@index([createdAt])
+}
+
+enum NoticeType {
+  INTIMATION
+  SCRUTINY
+  ASSESSMENT
+  DEMAND
+  PENALTY
+  RECTIFICATION
+  APPEAL
+  REFUND
+  QUERY
+  SHOW_CAUSE
+  OTHER
+}
+
+enum NoticeSource {
+  MANUAL_UPLOAD    // User uploaded PDF
+  EMAIL_FORWARD    // Forwarded from email (future)
+  PORTAL_SYNC      // Synced from GST/IT portal (future)
+}
+
+enum Department {
+  INCOME_TAX
+  GST
+  ROC
+  CUSTOMS
+  FEMA
+  OTHER
+}
+
+enum NoticeStatus {
+  RECEIVED
+  UNDER_REVIEW
+  ACTION_REQUIRED
+  RESPONSE_DRAFTED
+  RESPONSE_SUBMITTED
+  CLOSED
+  ESCALATED
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+// ===========================================
+// DOCUMENTS
+// ===========================================
+
+model Document {
+  id              String   @id @default(cuid())
+  
+  // Tenant isolation
+  firmId          String
+  firm            Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Optional client association
+  clientId        String?
+  client          Client?  @relation(fields: [clientId], references: [id], onDelete: SetNull)
+  
+  // Document details
+  name            String
+  type            DocumentType
+  category        String?
+  
+  // Storage
+  fileUrl         String
+  fileName        String
+  fileSize        Int      // in bytes
+  mimeType        String
+  
+  // Metadata
+  uploadedById    String
+  
+  // Financial year/period reference
+  financialYear   String?
+  period          String?
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([firmId])
+  @@index([clientId])
+  @@index([type])
+}
+
+enum DocumentType {
+  INVOICE
+  GST_RETURN
+  ITR
+  BALANCE_SHEET
+  PROFIT_LOSS
+  BANK_STATEMENT
+  NOTICE
+  RESPONSE
+  CONTRACT
+  IDENTITY_PROOF
+  ADDRESS_PROOF
+  INCORPORATION
+  OTHER
+}
+
+// ===========================================
+// AI LOGGING & AUDIT
+// ===========================================
+
+model AILog {
+  id              String   @id @default(cuid())
+  
+  // Tenant isolation
+  firmId          String
+  firm            Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // User who triggered
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  
+  // AI interaction details
+  feature         AIFeature
+  model           String   // e.g., "gpt-4-turbo-preview"
+  
+  // Input/Output (sanitized - no PII)
+  promptTemplate  String   // Template name/version
+  inputTokens     Int
+  outputTokens    Int
+  
+  // Response metadata
+  responseTime    Int      // milliseconds
+  success         Boolean
+  errorMessage    String?
+  
+  // Cost tracking
+  estimatedCost   Decimal? @db.Decimal(10, 6)
+  
+  createdAt       DateTime @default(now())
+
+  @@index([firmId])
+  @@index([userId])
+  @@index([feature])
+  @@index([createdAt])
+}
+
+enum AIFeature {
+  NOTICE_SUMMARIZER
+  RECONCILIATION_HELPER
+  TASK_SUGGESTIONS
+  CLIENT_INSIGHTS
+  DOCUMENT_EXTRACTION
+}
+
+// General activity logging for audit trail
+model ActivityLog {
+  id              String   @id @default(cuid())
+  
+  // Tenant isolation
+  firmId          String
+  firm            Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Actor
+  userId          String
+  user            User     @relation(fields: [userId], references: [id])
+  
+  // Activity details
+  action          String   // e.g., "client.created", "gst_return.status_changed"
+  entityType      String   // e.g., "Client", "GSTReturn"
+  entityId        String
+  
+  // Change details
+  oldValues       Json?
+  newValues       Json?
+  
+  // Context
+  ipAddress       String?
+  userAgent       String?
+  
+  createdAt       DateTime @default(now())
+
+  @@index([firmId])
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+// ===========================================
+// SUBSCRIPTION & BILLING
+// ===========================================
+
+model Subscription {
+  id                  String   @id @default(cuid())
+  
+  // Firm (one subscription per firm)
+  firmId              String   @unique
+  firm                Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Plan details
+  plan                SubscriptionPlan
+  status              SubscriptionStatus @default(ACTIVE)
+  
+  // Razorpay integration
+  razorpaySubscriptionId  String?  @unique
+  razorpayCustomerId      String?
+  
+  // Billing cycle
+  currentPeriodStart  DateTime
+  currentPeriodEnd    DateTime
+  
+  // Usage tracking
+  clientsUsed         Int      @default(0)
+  clientsLimit        Int
+  aiCreditsUsed       Int      @default(0)
+  aiCreditsLimit      Int
+  storageUsedMb       Int      @default(0)
+  storageLimitMb      Int
+  
+  // Trial info
+  trialEndsAt         DateTime?
+  
+  // Cancellation
+  cancelledAt         DateTime?
+  cancelAtPeriodEnd   Boolean  @default(false)
+  
+  // Payment history
+  payments            Payment[]
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([plan])
+  @@index([status])
+}
+
+enum SubscriptionPlan {
+  FREE         // Limited trial
+  STARTER      // Solo CA
+  PROFESSIONAL // Small firm
+  ENTERPRISE   // Large firm
+}
+
+enum SubscriptionStatus {
+  TRIALING
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  PAUSED
+}
+
+model Payment {
+  id                  String   @id @default(cuid())
+  
+  subscriptionId      String
+  subscription        Subscription @relation(fields: [subscriptionId], references: [id])
+  
+  // Razorpay details
+  razorpayPaymentId   String   @unique
+  razorpayOrderId     String?
+  razorpaySignature   String?
+  
+  // Amount
+  amount              Decimal  @db.Decimal(10, 2)
+  currency            String   @default("INR")
+  
+  // Status
+  status              PaymentStatus
+  
+  // Invoice
+  invoiceUrl          String?
+  
+  paidAt              DateTime?
+  createdAt           DateTime @default(now())
+
+  @@index([subscriptionId])
+  @@index([status])
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+// Plan limits configuration (for easy plan management)
+model PlanConfig {
+  id              String   @id @default(cuid())
+  
+  plan            SubscriptionPlan @unique
+  
+  // Display
+  displayName     String
+  description     String
+  
+  // Pricing (INR)
+  monthlyPrice    Decimal  @db.Decimal(10, 2)
+  yearlyPrice     Decimal  @db.Decimal(10, 2)
+  
+  // Limits
+  clientsLimit    Int
+  aiCreditsLimit  Int      // per month
+  storageLimitMb  Int
+  membersLimit    Int
+  
+  // Features
+  features        Json     // Array of feature strings
+  
+  // Display order
+  sortOrder       Int
+  isActive        Boolean  @default(true)
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// ===========================================
+// CLIENT COMMUNICATION & FOLLOW-UP
+// ===========================================
+
+model CommunicationLog {
+  id                String   @id @default(cuid())
+  
+  // Tenant isolation
+  firmId            String
+  firm              Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Client
+  clientId          String
+  client            Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  
+  // Linked compliance task (reminders are always task-linked)
+  complianceTaskId  String?
+  complianceTask    ComplianceTask? @relation(fields: [complianceTaskId], references: [id], onDelete: SetNull)
+  
+  // Communication details
+  channel           CommunicationChannel
+  messageType       MessageType
+  recipient         String   // email address
+  subject           String
+  body              String   @db.Text
+  
+  // Tracking
+  sentAt            DateTime
+  status            CommunicationStatus
+  errorMessage      String?
+  
+  // External IDs
+  externalMessageId String?  // Provider message ID (e.g., Resend ID)
+  
+  // Audit
+  correlationId     String
+  triggeredById     String?  // User who triggered (null = automated)
+  
+  createdAt         DateTime @default(now())
+
+  @@index([firmId])
+  @@index([clientId])
+  @@index([complianceTaskId])
+  @@index([sentAt])
+  @@index([status])
+}
+
+model CommunicationSettings {
+  id                    String   @id @default(cuid())
+  
+  // Firm (one settings per firm)
+  firmId                String   @unique
+  firm                  Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Global controls
+  remindersEnabled      Boolean  @default(true)
+  
+  // Reminder rules
+  maxRemindersPerTask   Int      @default(3)
+  reminderIntervalDays  Int      @default(3)  // Days between reminders
+  firstReminderDaysBefore Int    @default(5)  // Days before due date for first reminder
+  
+  // Escalation
+  escalationEnabled     Boolean  @default(true)
+  escalationAfterDays   Int      @default(1)  // Days after due date to escalate to CA
+  
+  // Quiet hours (local time)
+  quietHoursStart       Int      @default(20) // 8 PM
+  quietHoursEnd         Int      @default(8)  // 8 AM
+  
+  // Email settings
+  senderName            String   @default("CAFlow")
+  replyToEmail          String?
+  
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+// Track reminder counts per task to enforce limits
+model ReminderTracker {
+  id                String   @id @default(cuid())
+  
+  // Compliance task
+  complianceTaskId  String   @unique
+  complianceTask    ComplianceTask @relation(fields: [complianceTaskId], references: [id], onDelete: Cascade)
+  
+  // Tracking
+  reminderCount     Int      @default(0)
+  lastReminderAt    DateTime?
+  escalationSentAt  DateTime?
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+enum CommunicationChannel {
+  EMAIL
+  // Future: SMS, WHATSAPP
+}
+
+enum MessageType {
+  REMINDER           // Standard reminder
+  ESCALATION         // Overdue escalation to CA
+  DOCUMENT_REQUEST   // Request for specific documents
+  CONFIRMATION       // Task completion confirmation
+}
+
+enum CommunicationStatus {
+  SENT
+  DELIVERED
+  FAILED
+  BOUNCED
+}
+
+// ===========================================
+// USAGE METRICS (for billing)
+// ===========================================
+
+model UsageMetric {
+  id          String   @id @default(cuid())
+  
+  // Firm
+  firmId      String
+  firm        Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Metric details
+  metricType  UsageMetricType
+  value       Int
+  period      String   // YYYY-MM format
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([firmId, metricType, period])
+  @@index([firmId])
+  @@index([period])
+}
+
+enum UsageMetricType {
+  CLIENT_COUNT
+  AI_CALL
+  RECON_RUN
+  STORAGE_MB
+  EMAIL_SENT
+}
+
+// ===========================================
+// AUDIT LOGS (Module 10 - Enterprise Security)
+// ===========================================
+// Append-only audit trail for compliance & security
+// Never updated, never deleted
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  
+  // Firm (data isolation)
+  firmId        String
+  firm          Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Actor who performed the action
+  actorUserId   String
+  actorUser     User     @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+  
+  // Action details
+  action        AuditAction
+  entityType    AuditEntityType
+  entityId      String?           // ID of affected entity
+  
+  // Additional context (sanitized, no PII)
+  metadata      Json?             // { oldValue, newValue, reason }
+  
+  // Request tracing
+  correlationId String
+  ipAddress     String?
+  userAgent     String?
+  
+  // Timestamp (append-only - no updatedAt)
+  createdAt     DateTime @default(now())
+
+  @@index([firmId])
+  @@index([actorUserId])
+  @@index([action])
+  @@index([entityType])
+  @@index([entityId])
+  @@index([correlationId])
+  @@index([createdAt])
+  @@index([firmId, createdAt])
+  @@index([firmId, action])
+}
+
+enum AuditAction {
+  // Auth & User
+  USER_LOGIN
+  USER_LOGOUT
+  USER_CREATED
+  USER_UPDATED
+  PASSWORD_CHANGED
+  
+  // Firm
+  FIRM_CREATED
+  FIRM_UPDATED
+  FIRM_SETTINGS_CHANGED
+  
+  // Members
+  MEMBER_INVITED
+  MEMBER_REMOVED
+  MEMBER_ROLE_CHANGED
+  
+  // Clients
+  CLIENT_CREATED
+  CLIENT_UPDATED
+  CLIENT_DELETED
+  CLIENT_RESTORED
+  
+  // Compliance Tasks
+  TASK_CREATED
+  TASK_UPDATED
+  TASK_COMPLETED
+  TASK_REOPENED
+  TASK_ASSIGNED
+  
+  // GST Returns
+  GST_RETURN_CREATED
+  GST_RETURN_FILED
+  GST_RETURN_UPDATED
+  
+  // Reconciliation
+  RECON_STARTED
+  RECON_COMPLETED
+  RECON_ENTRY_RESOLVED
+  
+  // Notices
+  NOTICE_UPLOADED
+  NOTICE_ANALYZED
+  NOTICE_RESPONSE_CREATED
+  
+  // Documents
+  DOCUMENT_UPLOADED
+  DOCUMENT_DELETED
+  
+  // Communications
+  COMMUNICATION_SENT
+  REMINDER_TRIGGERED
+  
+  // Billing
+  SUBSCRIPTION_CREATED
+  SUBSCRIPTION_CHANGED
+  SUBSCRIPTION_CANCELLED
+  PAYMENT_RECEIVED
+  PAYMENT_FAILED
+  
+  // System
+  SETTINGS_UPDATED
+  EXPORT_REQUESTED
+  API_KEY_CREATED
+  API_KEY_REVOKED
+  
+  // Security
+  ACCESS_DENIED
+  RATE_LIMIT_HIT
+  SUSPICIOUS_ACTIVITY
+}
+
+enum AuditEntityType {
+  USER
+  FIRM
+  MEMBER
+  CLIENT
+  COMPLIANCE_TASK
+  GST_RETURN
+  RECONCILIATION
+  NOTICE
+  DOCUMENT
+  COMMUNICATION
+  SUBSCRIPTION
+  PAYMENT
+  SETTINGS
+  API_KEY
+  SYSTEM
+}
+
+

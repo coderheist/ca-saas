@@ -790,10 +790,10 @@ export default function GSTReturnDetailPage() {
               <div className="flex items-center gap-4 mt-3 text-sm text-gray-600">
                 <div className="flex items-center gap-1.5">
                   <Building2 className="w-4 h-4" />
-                  {gstReturn.client.businessName}
+                  {gstReturn.client?.businessName || 'Unknown Client'}
                 </div>
                 <div className="flex items-center gap-1.5">
-                  GSTIN: {gstReturn.client.gstin}
+                  GSTIN: {gstReturn.client?.gstin || 'N/A'}
                 </div>
               </div>
             </div>

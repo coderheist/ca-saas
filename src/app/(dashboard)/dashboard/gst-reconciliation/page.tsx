@@ -12,6 +12,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
   FileSpreadsheet,
@@ -85,13 +86,13 @@ interface Client {
 
 function StatusBadge({ status }: { status: ReconciliationStatus }) {
   const config: Record<ReconciliationStatus, { color: string; icon: React.ElementType; label: string }> = {
-    CREATED: { color: 'bg-gray-100 text-gray-800', icon: FileSpreadsheet, label: 'Created' },
-    BOOKS_UPLOADED: { color: 'bg-blue-100 text-blue-800', icon: Upload, label: 'Books Uploaded' },
-    GSTR2B_UPLOADED: { color: 'bg-blue-100 text-blue-800', icon: Upload, label: 'GSTR-2B Uploaded' },
-    READY_TO_RUN: { color: 'bg-yellow-100 text-yellow-800', icon: Play, label: 'Ready to Run' },
-    RUNNING: { color: 'bg-purple-100 text-purple-800', icon: RefreshCw, label: 'Running' },
-    COMPLETED: { color: 'bg-green-100 text-green-800', icon: CheckCircle2, label: 'Completed' },
-    FAILED: { color: 'bg-red-100 text-red-800', icon: XCircle, label: 'Failed' },
+    CREATED: { color: 'bg-slate-100 text-slate-700', icon: FileSpreadsheet, label: 'Created' },
+    BOOKS_UPLOADED: { color: 'bg-blue-50 text-blue-700', icon: Upload, label: 'Books Uploaded' },
+    GSTR2B_UPLOADED: { color: 'bg-blue-50 text-blue-700', icon: Upload, label: 'GSTR-2B Uploaded' },
+    READY_TO_RUN: { color: 'bg-amber-50 text-amber-700', icon: Play, label: 'Ready to Run' },
+    RUNNING: { color: 'bg-purple-50 text-purple-700', icon: RefreshCw, label: 'Running' },
+    COMPLETED: { color: 'bg-emerald-50 text-emerald-700', icon: CheckCircle2, label: 'Completed' },
+    FAILED: { color: 'bg-red-50 text-red-700', icon: XCircle, label: 'Failed' },
   };
 
   const { color, icon: Icon, label } = config[status];
@@ -305,12 +306,17 @@ export default function GSTReconciliationPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">GST Reconciliation</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-3">
+            <div className="p-2 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5">
+              <FileSpreadsheet className="h-5 w-5 text-primary" />
+            </div>
+            GST Reconciliation
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
             Reconcile GSTR-2B with purchase register • Deterministic matching • Auditable results
           </p>
         </div>
-        <Button onClick={() => setShowNewRunModal(true)}>
+        <Button onClick={() => setShowNewRunModal(true)} className="bg-primary hover:bg-primary/90 shadow-sm">
           <Plus className="mr-2 h-4 w-4" />
           New Reconciliation
         </Button>
@@ -318,64 +324,76 @@ export default function GSTReconciliationPage() {
 
       {/* Stats Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Runs</CardTitle>
-            <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
-            <p className="text-xs text-muted-foreground">Reconciliation runs</p>
+        <Card className="overflow-hidden border-l-4 border-l-primary">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-primary/10 rounded-xl">
+                <FileSpreadsheet className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-slate-800">{stats.total}</div>
+                <p className="text-xs font-medium text-slate-500">Total Runs</p>
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Completed</CardTitle>
-            <CheckCircle2 className="h-4 w-4 text-green-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-green-600">{stats.completed}</div>
-            <p className="text-xs text-muted-foreground">Fully reconciled</p>
+        <Card className="overflow-hidden border-l-4 border-l-emerald-500">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-emerald-50 rounded-xl">
+                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-emerald-600">{stats.completed}</div>
+                <p className="text-xs font-medium text-slate-500">Completed</p>
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pending</CardTitle>
-            <Clock className="h-4 w-4 text-yellow-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{stats.pending}</div>
-            <p className="text-xs text-muted-foreground">Awaiting action</p>
+        <Card className="overflow-hidden border-l-4 border-l-amber-500">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-amber-50 rounded-xl">
+                <Clock className="h-5 w-5 text-amber-600" />
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-amber-600">{stats.pending}</div>
+                <p className="text-xs font-medium text-slate-500">Pending</p>
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">ITC at Risk</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-red-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-600">{formatCurrency(stats.totalItcAtRisk)}</div>
-            <p className="text-xs text-muted-foreground">Missing in GSTR-2B</p>
+        <Card className="overflow-hidden border-l-4 border-l-red-500">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-red-50 rounded-xl">
+                <AlertTriangle className="h-5 w-5 text-red-600" />
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-red-600">{formatCurrency(stats.totalItcAtRisk)}</div>
+                <p className="text-xs font-medium text-slate-500">ITC at Risk</p>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Quick Start Card */}
-      <Card className="border-dashed border-2 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20">
-        <CardContent className="py-8">
+      <Card className="border-dashed border-2 border-primary/30 bg-gradient-to-r from-primary/5 to-primary/[0.02] overflow-hidden">
+        <CardContent className="py-10">
           <div className="text-center space-y-4">
-            <div className="mx-auto w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+            <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-primary/20 to-primary/5 flex items-center justify-center">
               <FileCheck className="h-8 w-8 text-primary" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold">Start New Reconciliation</h3>
-              <p className="text-muted-foreground text-sm max-w-lg mx-auto">
+              <h3 className="text-lg font-semibold text-slate-800">Start New Reconciliation</h3>
+              <p className="text-slate-500 text-sm max-w-lg mx-auto mt-1">
                 Upload your Purchase Register and GSTR-2B file. Our deterministic matching engine 
                 will identify matched invoices, mismatches, and missing entries with 100% accuracy.
               </p>
             </div>
-            <div className="flex justify-center gap-4">
-              <Button onClick={() => setShowNewRunModal(true)}>
+            <div className="flex justify-center gap-4 pt-2">
+              <Button onClick={() => setShowNewRunModal(true)} className="bg-primary hover:bg-primary/90 shadow-sm">
                 <Plus className="mr-2 h-4 w-4" />
                 Create New Run
               </Button>
@@ -385,39 +403,56 @@ export default function GSTReconciliationPage() {
       </Card>
 
       {/* Reconciliation Runs List */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Reconciliation Runs</CardTitle>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b bg-gradient-to-r from-slate-50 to-white">
+          <CardTitle className="text-base font-semibold text-slate-800">Reconciliation Runs</CardTitle>
           <CardDescription>View and manage your GST reconciliation runs</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4">
           {loading ? (
-            <div className="flex items-center justify-center py-8">
-              <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
+            <div className="space-y-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-center justify-between p-4 border rounded-xl bg-slate-50/50">
+                  <div className="flex items-center gap-4">
+                    <Skeleton className="h-10 w-10 rounded-xl" />
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-32" />
+                      <Skeleton className="h-3 w-48" />
+                    </div>
+                  </div>
+                  <Skeleton className="h-6 w-24 rounded-full" />
+                </div>
+              ))}
             </div>
           ) : displayRuns.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <FileSpreadsheet className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>No reconciliation runs yet</p>
-              <p className="text-sm">Create your first run to get started</p>
+            <div className="text-center py-16">
+              <div className="mx-auto w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mb-4">
+                <FileSpreadsheet className="h-8 w-8 text-slate-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-slate-800 mb-2">No reconciliation runs yet</h3>
+              <p className="text-sm text-slate-500 mb-6">Create your first run to get started</p>
+              <Button onClick={() => setShowNewRunModal(true)} className="bg-primary hover:bg-primary/90">
+                <Plus className="mr-2 h-4 w-4" />
+                Create First Run
+              </Button>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-2">
               {displayRuns.map((run) => (
                 <div
                   key={run.id}
-                  className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors cursor-pointer"
+                  className="group flex items-center justify-between p-4 border rounded-xl bg-gradient-to-r from-slate-50/50 to-white hover:border-primary/30 hover:shadow-md transition-all duration-200 cursor-pointer"
                   onClick={() => router.push(`/dashboard/gst-reconciliation/${run.id}`)}
                 >
                   <div className="flex items-center gap-4">
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-primary/15 to-primary/5 flex items-center justify-center">
                       <Building2 className="h-5 w-5 text-primary" />
                     </div>
                     <div>
-                      <div className="font-medium">{run.client?.businessName || 'Unknown Client'}</div>
-                      <div className="text-sm text-muted-foreground flex items-center gap-2">
-                        <span>{run.client?.gstin || '—'}</span>
-                        <span>•</span>
+                      <div className="font-semibold text-slate-800 group-hover:text-primary transition-colors">{run.client?.businessName || 'Unknown Client'}</div>
+                      <div className="text-sm text-slate-500 flex items-center gap-2">
+                        <span className="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">{run.client?.gstin || '—'}</span>
+                        <span className="text-slate-300">•</span>
                         <span>{formatPeriod(run.period)}</span>
                       </div>
                     </div>
@@ -426,23 +461,23 @@ export default function GSTReconciliationPage() {
                     {run.status === 'COMPLETED' && (
                       <div className="text-right">
                         <div className="text-sm font-medium">
-                          <span className="text-green-600">{run.matchedCount}</span>
-                          <span className="text-muted-foreground"> matched</span>
+                          <span className="text-emerald-600">{run.matchedCount}</span>
+                          <span className="text-slate-500"> matched</span>
                           {(run.missingIn2bCount || 0) > 0 && (
                             <>
-                              <span className="text-muted-foreground"> • </span>
+                              <span className="text-slate-300"> • </span>
                               <span className="text-red-600">{run.missingIn2bCount}</span>
-                              <span className="text-muted-foreground"> risky</span>
+                              <span className="text-slate-500"> risky</span>
                             </>
                           )}
                         </div>
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-xs text-slate-400">
                           ITC Diff: {formatCurrency(run.itcDifference)}
                         </div>
                       </div>
                     )}
                     <StatusBadge status={run.status} />
-                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
+                    <ArrowRight className="h-4 w-4 text-slate-300 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
                   </div>
                 </div>
               ))}
@@ -453,15 +488,16 @@ export default function GSTReconciliationPage() {
 
       {/* New Run Modal */}
       {showNewRunModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <Card className="w-full max-w-md mx-4">
-            <CardHeader>
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 animate-fade-in">
+          <Card className="w-full max-w-md mx-4 shadow-xl animate-scale-in">
+            <CardHeader className="border-b">
               <div className="flex items-center justify-between">
-                <CardTitle>New Reconciliation Run</CardTitle>
+                <CardTitle className="text-lg text-slate-800">New Reconciliation Run</CardTitle>
                 <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setShowNewRunModal(false)}
+                  className="hover:bg-slate-100"
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -470,11 +506,11 @@ export default function GSTReconciliationPage() {
                 Select a client and period to start reconciliation
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
+            <CardContent className="space-y-4 pt-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium">Client</label>
+                <label className="text-sm font-medium text-slate-700">Client</label>
                 <select
-                  className="w-full p-2 border rounded-md bg-background"
+                  className="w-full h-10 px-3 border border-slate-200 rounded-xl bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                   value={selectedClientId}
                   onChange={(e) => setSelectedClientId(e.target.value)}
                 >
@@ -487,9 +523,9 @@ export default function GSTReconciliationPage() {
                 </select>
               </div>
               <div className="space-y-2">
-                <label className="text-sm font-medium">Period</label>
+                <label className="text-sm font-medium text-slate-700">Period</label>
                 <select
-                  className="w-full p-2 border rounded-md bg-background"
+                  className="w-full h-10 px-3 border border-slate-200 rounded-xl bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                   value={selectedPeriod}
                   onChange={(e) => setSelectedPeriod(e.target.value)}
                 >
@@ -510,7 +546,7 @@ export default function GSTReconciliationPage() {
                   Cancel
                 </Button>
                 <Button
-                  className="flex-1"
+                  className="flex-1 bg-primary hover:bg-primary/90"
                   onClick={handleCreateRun}
                   disabled={creating || !selectedClientId || !selectedPeriod}
                 >

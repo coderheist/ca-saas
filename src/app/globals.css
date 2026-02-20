@@ -4,24 +4,32 @@
 
 @layer base {
   :root {
-    /* CAFlow AI Color System - Trust & Professionalism */
+    /* ===========================================
+       Professional Finance Color System
+       Deep Blue (#1E3A8A) - Trust & Authority
+       Slate (#334155) - Professional Neutrals
+       Emerald (#10B981) - Success
+       Amber (#F59E0B) - Warning
+       Red (#EF4444) - Risk/Error
+       =========================================== */
+    
     /* Primary: Deep Blue - Trust, Professionalism */
-    --primary: 222 84% 45%;
+    --primary: 224 76% 33%;
     --primary-foreground: 0 0% 100%;
 
     /* Secondary: Slate - Neutral, Professional */
-    --secondary: 215 20% 65%;
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 215 19% 35%;
+    --secondary-foreground: 210 40% 98%;
 
     /* Accent: Emerald - Success, Growth */
-    --accent: 158 64% 42%;
+    --accent: 160 84% 39%;
     --accent-foreground: 0 0% 100%;
 
-    /* Background & Foreground */
-    --background: 0 0% 100%;
+    /* Background & Foreground - Very Light Gray #F8FAFC */
+    --background: 210 40% 98%;
     --foreground: 222 47% 11%;
 
-    /* Card */
+    /* Card - Pure White */
     --card: 0 0% 100%;
     --card-foreground: 222 47% 11%;
 
@@ -33,27 +41,34 @@
     --muted: 210 40% 96%;
     --muted-foreground: 215 16% 47%;
 
-    /* Border */
+    /* Border - Subtle */
     --border: 214 32% 91%;
     --input: 214 32% 91%;
 
-    /* Ring */
-    --ring: 222 84% 45%;
+    /* Ring - Primary */
+    --ring: 224 76% 33%;
 
     /* Radius */
     --radius: 0.5rem;
 
-    /* Status Colors */
-    --success: 142 76% 36%;
-    --warning: 38 92% 50%;
-    --error: 0 84% 60%;
-    --info: 199 89% 48%;
+    /* Sidebar - Slate Dark */
+    --sidebar: 222 47% 11%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-accent: 217 33% 17%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 217 33% 20%;
+
+    /* Status Colors - Professional Finance */
+    --success: 160 84% 39%;    /* Emerald #10B981 */
+    --warning: 38 92% 50%;     /* Amber #F59E0B */
+    --error: 0 84% 60%;        /* Red #EF4444 */
+    --info: 217 91% 60%;       /* Blue */
 
     /* Compliance-specific */
     --overdue: 0 84% 60%;
     --due-soon: 38 92% 50%;
-    --on-track: 142 76% 36%;
-    --completed: 158 64% 42%;
+    --on-track: 160 84% 39%;
+    --completed: 160 84% 39%;
   }
 
   .dark {
@@ -75,13 +90,19 @@
     --muted: 217 33% 17%;
     --muted-foreground: 215 20% 65%;
 
-    --accent: 158 64% 52%;
+    --accent: 160 84% 45%;
     --accent-foreground: 222 47% 11%;
 
-    --border: 217 33% 17%;
-    --input: 217 33% 17%;
+    --border: 217 33% 20%;
+    --input: 217 33% 20%;
 
     --ring: 217 91% 60%;
+
+    --sidebar: 222 47% 8%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-accent: 217 33% 14%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 217 33% 14%;
   }
 }
 
@@ -90,99 +111,208 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
     font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  
+  /* Typography Hierarchy */
+  h1 {
+    @apply text-3xl font-bold tracking-tight;
+  }
+  h2 {
+    @apply text-2xl font-semibold tracking-tight;
+  }
+  h3 {
+    @apply text-lg font-medium;
   }
 }
 
 @layer components {
-  /* Status badges */
+  /* ===========================================
+     Status Badges - Professional Finance
+     =========================================== */
+  .badge {
+    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors;
+  }
   .badge-success {
-    @apply bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-100;
+    @apply bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20;
   }
   .badge-warning {
-    @apply bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-100;
+    @apply bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20;
   }
   .badge-error {
-    @apply bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-100;
+    @apply bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20;
   }
   .badge-info {
-    @apply bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-100;
+    @apply bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/20;
+  }
+  .badge-neutral {
+    @apply bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-500/20;
   }
 
-  /* Task status colors */
+  /* Task Status Colors */
   .status-pending {
-    @apply bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300;
+    @apply bg-slate-100 text-slate-700 ring-1 ring-inset ring-slate-500/20;
   }
   .status-in-progress {
-    @apply bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300;
+    @apply bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/20;
   }
   .status-completed {
-    @apply bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300;
+    @apply bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20;
   }
   .status-overdue {
-    @apply bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300;
+    @apply bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/20;
   }
 
-  /* Risk level indicators */
+  /* Risk Level Indicators */
   .risk-low {
-    @apply bg-green-100 text-green-800 border-green-200;
+    @apply bg-emerald-50 text-emerald-700 border-emerald-200;
   }
   .risk-medium {
-    @apply bg-yellow-100 text-yellow-800 border-yellow-200;
+    @apply bg-amber-50 text-amber-700 border-amber-200;
   }
   .risk-high {
-    @apply bg-orange-100 text-orange-800 border-orange-200;
+    @apply bg-orange-50 text-orange-700 border-orange-200;
   }
   .risk-critical {
-    @apply bg-red-100 text-red-800 border-red-200;
+    @apply bg-red-50 text-red-700 border-red-200;
   }
 
-  /* Card variants */
+  /* ===========================================
+     Card Variants - Professional
+     =========================================== */
+  .card-base {
+    @apply bg-card rounded-xl border shadow-card;
+  }
   .card-elevated {
-    @apply bg-card shadow-md hover:shadow-lg transition-shadow;
+    @apply bg-card rounded-xl shadow-md hover:shadow-lg transition-all duration-200;
   }
   .card-interactive {
-    @apply bg-card border hover:border-primary/50 hover:shadow-md transition-all cursor-pointer;
+    @apply bg-card rounded-xl border shadow-card hover:shadow-card-hover hover:border-primary/30 transition-all duration-200 cursor-pointer;
   }
 
-  /* Dashboard stat cards */
+  /* ===========================================
+     Stat Cards - Dashboard Widgets
+     =========================================== */
   .stat-card {
-    @apply p-6 rounded-lg border bg-card;
+    @apply p-6 rounded-xl border bg-card shadow-card;
   }
   .stat-card-primary {
     @apply stat-card border-l-4 border-l-primary;
   }
   .stat-card-success {
-    @apply stat-card border-l-4 border-l-green-500;
+    @apply stat-card border-l-4 border-l-emerald-500;
   }
   .stat-card-warning {
-    @apply stat-card border-l-4 border-l-yellow-500;
+    @apply stat-card border-l-4 border-l-amber-500;
   }
   .stat-card-error {
     @apply stat-card border-l-4 border-l-red-500;
   }
+
+  /* ===========================================
+     Data Table - High Density
+     =========================================== */
+  .data-table {
+    @apply w-full text-sm;
+  }
+  .data-table thead {
+    @apply bg-slate-50 border-b border-slate-200;
+  }
+  .data-table th {
+    @apply px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wider;
+  }
+  .data-table td {
+    @apply px-4 py-3 border-b border-slate-100;
+  }
+  .data-table tbody tr {
+    @apply hover:bg-slate-50/50 transition-colors;
+  }
+  .data-table-sticky {
+    @apply sticky top-0 z-10 bg-slate-50;
+  }
+
+  /* ===========================================
+     Input Variants
+     =========================================== */
+  .input-base {
+    @apply flex h-10 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm 
+           ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium 
+           placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 
+           focus-visible:ring-primary/20 focus-visible:border-primary disabled:cursor-not-allowed 
+           disabled:opacity-50 transition-all duration-200;
+  }
+
+  /* ===========================================
+     Sidebar Styles
+     =========================================== */
+  .sidebar {
+    @apply bg-sidebar text-sidebar-foreground;
+  }
+  .sidebar-item {
+    @apply flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150
+           text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent;
+  }
+  .sidebar-item-active {
+    @apply sidebar-item bg-primary text-white hover:bg-primary hover:text-white;
+  }
+
+  /* ===========================================
+     Filter Chips
+     =========================================== */
+  .filter-chip {
+    @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium 
+           bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors cursor-pointer;
+  }
+  .filter-chip-active {
+    @apply filter-chip bg-primary text-white hover:bg-primary/90;
+  }
+
+  /* ===========================================
+     Loading States
+     =========================================== */
+  .skeleton {
+    @apply animate-pulse bg-slate-200 rounded;
+  }
+  .skeleton-shimmer {
+    @apply relative overflow-hidden bg-slate-200 rounded;
+  }
+  .skeleton-shimmer::after {
+    @apply absolute inset-0 -translate-x-full;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(255, 255, 255, 0.4),
+      transparent
+    );
+    animation: shimmer 2s infinite;
+    content: '';
+  }
 }
 
 @layer utilities {
-  /* Animation utilities */
+  /* ===========================================
+     Animation Utilities
+     =========================================== */
   .animate-fade-in {
-    animation: fadeIn 0.3s ease-in-out;
+    animation: fadeIn 0.2s ease-out;
   }
-  .animate-slide-up {
-    animation: slideUp 0.3s ease-out;
+  .animate-fade-up {
+    animation: fadeUp 0.3s ease-out;
+  }
+  .animate-scale-in {
+    animation: scaleIn 0.2s ease-out;
+  }
+  .animate-slide-in-right {
+    animation: slideInRight 0.3s ease-out;
   }
 
   @keyframes fadeIn {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
 
-  @keyframes slideUp {
+  @keyframes fadeUp {
     from {
       opacity: 0;
       transform: translateY(10px);
@@ -193,10 +323,28 @@
     }
   }
 
-  /* Scrollbar styling */
+  @keyframes scaleIn {
+    from {
+      opacity: 0;
+      transform: scale(0.95);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes slideInRight {
+    from { transform: translateX(100%); }
+    to { transform: translateX(0); }
+  }
+
+  /* ===========================================
+     Scrollbar Styling - Professional
+     =========================================== */
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--muted-foreground)) transparent;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
   }
   .scrollbar-thin::-webkit-scrollbar {
     width: 6px;
@@ -206,7 +354,64 @@
     background: transparent;
   }
   .scrollbar-thin::-webkit-scrollbar-thumb {
-    background-color: hsl(var(--muted-foreground));
+    background-color: hsl(var(--muted-foreground) / 0.3);
     border-radius: 3px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background-color: hsl(var(--muted-foreground) / 0.5);
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ===========================================
+     Focus Ring Utilities
+     =========================================== */
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:ring-offset-2;
+  }
+
+  /* ===========================================
+     Text Utilities
+     =========================================== */
+  .text-balance {
+    text-wrap: balance;
+  }
+  .truncate-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .truncate-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ===========================================
+     Glass Effect
+     =========================================== */
+  .glass {
+    @apply bg-white/80 backdrop-blur-md;
+  }
+  .glass-dark {
+    @apply bg-slate-900/80 backdrop-blur-md;
+  }
+
+  /* ===========================================
+     Gradient Utilities
+     =========================================== */
+  .gradient-primary {
+    @apply bg-gradient-to-r from-primary to-blue-600;
+  }
+  .gradient-success {
+    @apply bg-gradient-to-r from-emerald-500 to-teal-500;
   }
 }

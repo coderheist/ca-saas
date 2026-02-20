@@ -55,6 +55,13 @@ const FEATURE_PERMISSIONS: Record<string, FirmRole[]> = {
 
   // AI features
   'ai.use': ['CA_OWNER', 'CA_PARTNER', 'CA_STAFF'],
+
+  // Bulk Import
+  'imports.view': ['CA_OWNER', 'CA_PARTNER', 'CA_STAFF'],
+  'imports.upload': ['CA_OWNER', 'CA_PARTNER', 'CA_STAFF'],
+  'imports.preview': ['CA_OWNER', 'CA_PARTNER', 'CA_STAFF'],
+  'imports.confirm': ['CA_OWNER', 'CA_PARTNER'],
+  'imports.cancel': ['CA_OWNER', 'CA_PARTNER', 'CA_STAFF'],
 };
 
 export type Permission = keyof typeof FEATURE_PERMISSIONS;

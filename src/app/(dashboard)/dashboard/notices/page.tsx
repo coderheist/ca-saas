@@ -11,6 +11,8 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 import {
   AlertCircle,
@@ -64,19 +66,19 @@ interface Notice {
 
 function StatusBadge({ status }: { status: NoticeStatus }) {
   const config: Record<NoticeStatus, { color: string; icon: React.ElementType; label: string }> = {
-    RECEIVED: { color: 'bg-gray-100 text-gray-800', icon: FileText, label: 'Received' },
-    UNDER_REVIEW: { color: 'bg-blue-100 text-blue-800', icon: Eye, label: 'Under Review' },
-    ACTION_REQUIRED: { color: 'bg-yellow-100 text-yellow-800', icon: AlertTriangle, label: 'Action Required' },
-    RESPONSE_DRAFTED: { color: 'bg-purple-100 text-purple-800', icon: FileText, label: 'Draft Ready' },
-    RESPONSE_SUBMITTED: { color: 'bg-green-100 text-green-800', icon: CheckCircle2, label: 'Submitted' },
-    CLOSED: { color: 'bg-gray-100 text-gray-800', icon: CheckCircle2, label: 'Closed' },
-    ESCALATED: { color: 'bg-red-100 text-red-800', icon: AlertCircle, label: 'Escalated' },
+    RECEIVED: { color: 'bg-slate-100 text-slate-700', icon: FileText, label: 'Received' },
+    UNDER_REVIEW: { color: 'bg-blue-50 text-blue-700', icon: Eye, label: 'Under Review' },
+    ACTION_REQUIRED: { color: 'bg-amber-50 text-amber-700', icon: AlertTriangle, label: 'Action Required' },
+    RESPONSE_DRAFTED: { color: 'bg-purple-50 text-purple-700', icon: FileText, label: 'Draft Ready' },
+    RESPONSE_SUBMITTED: { color: 'bg-emerald-50 text-emerald-700', icon: CheckCircle2, label: 'Submitted' },
+    CLOSED: { color: 'bg-slate-100 text-slate-600', icon: CheckCircle2, label: 'Closed' },
+    ESCALATED: { color: 'bg-red-50 text-red-700', icon: AlertCircle, label: 'Escalated' },
   };
 
   const { color, icon: Icon, label } = config[status] || config.RECEIVED;
 
   return (
-    <span className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${color}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium ${color}`}>
       <Icon className="h-3 w-3" />
       {label}
     </span>
@@ -89,18 +91,18 @@ function StatusBadge({ status }: { status: NoticeStatus }) {
 
 function DepartmentBadge({ department }: { department: Department }) {
   const config: Record<Department, { color: string; label: string }> = {
-    INCOME_TAX: { color: 'bg-orange-100 text-orange-800', label: 'Income Tax' },
-    GST: { color: 'bg-green-100 text-green-800', label: 'GST' },
-    ROC: { color: 'bg-blue-100 text-blue-800', label: 'ROC' },
-    CUSTOMS: { color: 'bg-purple-100 text-purple-800', label: 'Customs' },
-    FEMA: { color: 'bg-red-100 text-red-800', label: 'FEMA' },
-    OTHER: { color: 'bg-gray-100 text-gray-800', label: 'Other' },
+    INCOME_TAX: { color: 'bg-orange-50 text-orange-700', label: 'Income Tax' },
+    GST: { color: 'bg-emerald-50 text-emerald-700', label: 'GST' },
+    ROC: { color: 'bg-blue-50 text-blue-700', label: 'ROC' },
+    CUSTOMS: { color: 'bg-purple-50 text-purple-700', label: 'Customs' },
+    FEMA: { color: 'bg-red-50 text-red-700', label: 'FEMA' },
+    OTHER: { color: 'bg-slate-100 text-slate-600', label: 'Other' },
   };
 
   const { color, label } = config[department] || config.OTHER;
 
   return (
-    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${color}`}>
+    <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${color}`}>
       {label}
     </span>
   );
@@ -181,19 +183,24 @@ function UploadNoticeDialog({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <Card className="w-full max-w-lg mx-4">
-        <CardHeader>
-          <CardTitle>Upload Notice</CardTitle>
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 animate-fade-in">
+      <Card className="w-full max-w-lg mx-4 shadow-xl animate-scale-in">
+        <CardHeader className="border-b bg-slate-50/50">
+          <CardTitle className="flex items-center gap-2">
+            <div className="p-2 rounded-lg bg-primary/10">
+              <Upload className="h-4 w-4 text-primary" />
+            </div>
+            Upload Notice
+          </CardTitle>
           <CardDescription>Upload a PDF notice for AI-powered analysis</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 pt-5">
           <div>
-            <label className="block text-sm font-medium mb-1">Client *</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">Client *</label>
             <select
               value={clientId}
               onChange={(e) => setClientId(e.target.value)}
-              className="w-full px-3 py-2 border rounded-md"
+              className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
             >
               <option value="">Select a client</option>
               {clients.map((c) => (
@@ -202,21 +209,20 @@ function UploadNoticeDialog({
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Title *</label>
-            <input
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">Title *</label>
+            <Input
               type="text"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g., GST Notice - Jan 2026"
-              className="w-full px-3 py-2 border rounded-md"
             />
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">Department</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">Department</label>
             <select
               value={department}
               onChange={(e) => setDepartment(e.target.value as Department)}
-              className="w-full px-3 py-2 border rounded-md"
+              className="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all outline-none"
             >
               <option value="INCOME_TAX">Income Tax</option>
               <option value="GST">GST</option>
@@ -227,18 +233,21 @@ function UploadNoticeDialog({
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium mb-1">PDF File *</label>
-            <div className="border-2 border-dashed rounded-lg p-4 text-center">
+            <label className="block text-sm font-medium text-slate-700 mb-1.5">PDF File *</label>
+            <div className="border-2 border-dashed border-primary/30 rounded-xl p-5 text-center bg-primary/5 hover:bg-primary/10 transition-colors">
               {file ? (
                 <div className="flex items-center justify-center gap-2">
-                  <FileText className="h-5 w-5 text-primary" />
-                  <span className="text-sm">{file.name}</span>
-                  <Button variant="ghost" size="sm" onClick={() => setFile(null)}>×</Button>
+                  <div className="p-2 rounded-lg bg-primary/10">
+                    <FileText className="h-5 w-5 text-primary" />
+                  </div>
+                  <span className="text-sm font-medium text-slate-700">{file.name}</span>
+                  <Button variant="ghost" size="sm" onClick={() => setFile(null)} className="h-6 w-6 p-0 rounded-full">×</Button>
                 </div>
               ) : (
                 <label className="cursor-pointer">
-                  <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-                  <p className="text-sm text-muted-foreground">Click to select PDF</p>
+                  <Upload className="h-8 w-8 mx-auto text-primary/60 mb-2" />
+                  <p className="text-sm font-medium text-slate-600">Click to select PDF</p>
+                  <p className="text-xs text-slate-400 mt-1">PDF files only, max 10MB</p>
                   <input
                     type="file"
                     accept=".pdf,application/pdf"
@@ -249,7 +258,7 @@ function UploadNoticeDialog({
               )}
             </div>
           </div>
-          <div className="flex justify-end gap-2 pt-4">
+          <div className="flex justify-end gap-2 pt-4 border-t">
             <Button variant="outline" onClick={onClose} disabled={uploading}>Cancel</Button>
             <Button onClick={handleUpload} disabled={uploading}>
               {uploading ? <RefreshCw className="h-4 w-4 mr-2 animate-spin" /> : <Upload className="h-4 w-4 mr-2" />}
@@ -325,93 +334,160 @@ export default function NoticesPage() {
 
   if (loading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6 animate-fade-in">
         <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-bold">Notices</h1>
+          <div>
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5">
+                <FileText className="h-5 w-5 text-primary" />
+              </div>
+              <Skeleton className="h-8 w-32" />
+            </div>
+            <Skeleton className="h-4 w-64 mt-2" />
+          </div>
+          <Skeleton className="h-10 w-36" />
         </div>
-        <div className="flex items-center justify-center h-64">
-          <RefreshCw className="h-8 w-8 animate-spin text-muted-foreground" />
+        <div className="grid gap-4 md:grid-cols-4">
+          {[...Array(4)].map((_, i) => (
+            <Card key={i} className="overflow-hidden border-l-4 border-l-slate-200">
+              <CardContent className="pt-4 pb-4">
+                <div className="flex items-center gap-3">
+                  <Skeleton className="h-10 w-10 rounded-xl" />
+                  <div className="space-y-2">
+                    <Skeleton className="h-3 w-20" />
+                    <Skeleton className="h-6 w-12" />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         </div>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex gap-4">
+              <Skeleton className="h-10 flex-1" />
+              <Skeleton className="h-10 w-32" />
+              <Skeleton className="h-10 w-32" />
+            </div>
+          </CardContent>
+        </Card>
+        {[...Array(3)].map((_, i) => (
+          <Card key={i}>
+            <CardContent className="pt-6">
+              <div className="flex items-start gap-4">
+                <Skeleton className="h-12 w-12 rounded-xl" />
+                <div className="flex-1 space-y-3">
+                  <Skeleton className="h-5 w-64" />
+                  <Skeleton className="h-4 w-48" />
+                  <Skeleton className="h-4 w-full" />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Notices</h1>
-          <p className="text-muted-foreground">Manage government notices with AI-powered analysis</p>
+          <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5">
+              <FileText className="h-5 w-5 text-primary" />
+            </div>
+            Notices
+          </h1>
+          <p className="text-slate-500 mt-1 ml-12">Manage government notices with AI-powered analysis</p>
         </div>
-        <Button onClick={() => setShowUploadDialog(true)}>
-          <Plus className="mr-2 h-4 w-4" />
+        <Button onClick={() => setShowUploadDialog(true)} className="gap-2">
+          <Plus className="h-4 w-4" />
           Upload Notice
         </Button>
       </div>
 
       {/* Disclaimer Banner */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-start gap-3">
-        <Info className="h-5 w-5 text-blue-500 flex-shrink-0 mt-0.5" />
-        <div className="text-sm text-blue-800">
-          <p className="font-medium">AI-Assisted Analysis</p>
-          <p className="text-blue-600">AI summaries are for informational purposes only. Human review is mandatory. Always consult a qualified CA for professional advice.</p>
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50/50 border border-blue-200/50 rounded-xl p-4 flex items-start gap-3">
+        <div className="p-2 rounded-lg bg-blue-100">
+          <Info className="h-4 w-4 text-blue-600" />
+        </div>
+        <div className="text-sm">
+          <p className="font-semibold text-blue-800">AI-Assisted Analysis</p>
+          <p className="text-blue-600/80 mt-0.5">AI summaries are for informational purposes only. Human review is mandatory. Always consult a qualified CA for professional advice.</p>
         </div>
       </div>
 
       {/* Stats Cards */}
       <div className="grid gap-4 md:grid-cols-4">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Notices</CardTitle>
-            <FileText className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.total}</div>
+        <Card className="overflow-hidden border-l-4 border-l-primary">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-primary/10 rounded-xl">
+                <FileText className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Total Notices</p>
+                <p className="text-2xl font-bold text-slate-800">{stats.total}</p>
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Received</CardTitle>
-            <FileText className="h-4 w-4 text-gray-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.received}</div>
+        <Card className="overflow-hidden border-l-4 border-l-slate-400">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-slate-100 rounded-xl">
+                <FileText className="h-5 w-5 text-slate-600" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Received</p>
+                <p className="text-2xl font-bold text-slate-800">{stats.received}</p>
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Under Review</CardTitle>
-            <Eye className="h-4 w-4 text-blue-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.underReview}</div>
+        <Card className="overflow-hidden border-l-4 border-l-blue-500">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-blue-50 rounded-xl">
+                <Eye className="h-5 w-5 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Under Review</p>
+                <p className="text-2xl font-bold text-slate-800">{stats.underReview}</p>
+              </div>
+            </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Action Required</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-yellow-500" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{stats.actionRequired}</div>
+        <Card className="overflow-hidden border-l-4 border-l-amber-500">
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 bg-amber-50 rounded-xl">
+                <AlertTriangle className="h-5 w-5 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">Action Required</p>
+                <p className="text-2xl font-bold text-slate-800">{stats.actionRequired}</p>
+              </div>
+            </div>
           </CardContent>
         </Card>
       </div>
 
       {/* Filters */}
-      <Card>
-        <CardContent className="pt-6">
+      <Card className="border-slate-200">
+        <CardContent className="pt-5 pb-5">
           <div className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <input
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                <Input
                   type="text"
                   placeholder="Search by title, reference, or client..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="pl-10"
                 />
               </div>
             </div>
@@ -419,7 +495,7 @@ export default function NoticesPage() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as NoticeStatus | 'ALL')}
-                className="px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+                className="px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
               >
                 <option value="ALL">All Status</option>
                 <option value="RECEIVED">Received</option>
@@ -432,7 +508,7 @@ export default function NoticesPage() {
               <select
                 value={departmentFilter}
                 onChange={(e) => setDepartmentFilter(e.target.value as Department | 'ALL')}
-                className="px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
+                className="px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
               >
                 <option value="ALL">All Departments</option>
                 <option value="INCOME_TAX">Income Tax</option>
@@ -442,7 +518,7 @@ export default function NoticesPage() {
                 <option value="FEMA">FEMA</option>
                 <option value="OTHER">Other</option>
               </select>
-              <Button variant="outline" onClick={fetchNotices}>
+              <Button variant="outline" onClick={fetchNotices} className="h-10 w-10 p-0">
                 <RefreshCw className="h-4 w-4" />
               </Button>
             </div>
@@ -451,19 +527,21 @@ export default function NoticesPage() {
       </Card>
 
       {/* Notices List */}
-      <div className="space-y-4">
+      <div className="space-y-3">
         {notices.length === 0 ? (
-          <Card>
+          <Card className="border-dashed border-2 border-slate-200">
             <CardContent className="py-12 text-center">
-              <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No notices found</h3>
-              <p className="text-muted-foreground mb-4">
+              <div className="p-3 rounded-xl bg-slate-100 w-fit mx-auto mb-4">
+                <FileText className="h-8 w-8 text-slate-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-slate-800 mb-2">No notices found</h3>
+              <p className="text-slate-500 mb-4 max-w-sm mx-auto">
                 {searchQuery || statusFilter !== 'ALL' || departmentFilter !== 'ALL'
                   ? 'Try adjusting your filters'
                   : 'Upload a notice to get started with AI analysis'}
               </p>
-              <Button onClick={() => setShowUploadDialog(true)}>
-                <Upload className="mr-2 h-4 w-4" />
+              <Button onClick={() => setShowUploadDialog(true)} className="gap-2">
+                <Upload className="h-4 w-4" />
                 Upload First Notice
               </Button>
             </CardContent>
@@ -472,21 +550,21 @@ export default function NoticesPage() {
           notices.map((notice) => (
             <Card
               key={notice.id}
-              className="hover:shadow-md transition-shadow cursor-pointer"
+              className="group hover:shadow-card-hover transition-all duration-200 cursor-pointer border-slate-200 hover:border-primary/30"
               onClick={() => handleViewNotice(notice.id)}
             >
-              <CardContent className="pt-6">
+              <CardContent className="p-5">
                 <div className="flex flex-col lg:flex-row lg:items-start gap-4">
                   <div className="flex-1 space-y-3">
                     <div className="flex items-start justify-between">
                       <div>
-                        <div className="flex items-center gap-2 mb-1 flex-wrap">
-                          <h3 className="font-semibold">{notice.title}</h3>
+                        <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                          <h3 className="font-semibold text-slate-800 group-hover:text-primary transition-colors">{notice.title}</h3>
                           <StatusBadge status={notice.status} />
                           <DepartmentBadge department={notice.department} />
                         </div>
                         {notice.referenceNumber && (
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-sm text-slate-500">
                             Ref: {notice.referenceNumber}
                           </p>
                         )}
@@ -494,22 +572,22 @@ export default function NoticesPage() {
                     </div>
 
                     <div className="flex flex-wrap gap-4 text-sm">
-                      <div className="flex items-center gap-1 text-muted-foreground">
+                      <div className="flex items-center gap-1.5 text-slate-500">
                         <Building2 className="h-4 w-4" />
                         {notice.client.businessName}
                       </div>
-                      <div className="flex items-center gap-1 text-muted-foreground">
+                      <div className="flex items-center gap-1.5 text-slate-500">
                         <Calendar className="h-4 w-4" />
                         Received: {new Date(notice.receivedDate).toLocaleDateString()}
                       </div>
                       {notice.dueDate && (
-                        <div className="flex items-center gap-1 text-muted-foreground">
+                        <div className="flex items-center gap-1.5 text-slate-500">
                           <Clock className="h-4 w-4" />
                           Due: {new Date(notice.dueDate).toLocaleDateString()}
                         </div>
                       )}
                       {notice.hasAnalysis && (
-                        <div className="flex items-center gap-1 text-primary">
+                        <div className="flex items-center gap-1.5 text-primary font-medium">
                           <Sparkles className="h-4 w-4" />
                           AI Analyzed
                         </div>
@@ -518,8 +596,8 @@ export default function NoticesPage() {
                   </div>
 
                   <div className="flex lg:flex-col gap-2" onClick={(e) => e.stopPropagation()}>
-                    <Button variant="outline" size="sm" onClick={() => handleViewNotice(notice.id)}>
-                      <Eye className="mr-2 h-4 w-4" />
+                    <Button variant="outline" size="sm" onClick={() => handleViewNotice(notice.id)} className="gap-2">
+                      <Eye className="h-4 w-4" />
                       View
                     </Button>
                   </div>

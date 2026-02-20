@@ -37,11 +37,11 @@ npx prisma db push
 # 5. Seed initial data (optional)
 npx prisma db seed
 
-# 6. Start development server
-npm run dev
+# 6. Start development server (with HTTPS)
+npm run dev:https
 ```
 
-Visit [http://localhost:3000](http://localhost:3000)
+Visit [https://localhost:3000](https://localhost:3000)
 
 ---
 
@@ -55,7 +55,10 @@ DATABASE_URL="postgresql://..."
 
 # Auth.js
 NEXTAUTH_SECRET="your-secret-key"
-NEXTAUTH_URL="http://localhost:3000"
+NEXTAUTH_URL="https://localhost:3000"
+
+# Public App URL
+NEXT_PUBLIC_APP_URL="https://localhost:3000"
 
 # Google OAuth
 GOOGLE_CLIENT_ID="your-client-id"
@@ -118,8 +121,11 @@ src/
 ## 🧑‍💻 Development
 
 ```bash
-# Run development server
+# Run development server (HTTP)
 npm run dev
+
+# Run development server with HTTPS (recommended for OAuth)
+npm run dev:https
 
 # Type checking
 npm run typecheck
@@ -127,12 +133,35 @@ npm run typecheck
 # Linting
 npm run lint
 
+# Run tests
+npm test
+
+# Run tests in watch mode
+npm run test:watch
+
+# Run tests with coverage
+npm run test:coverage
+
 # Database studio
 npx prisma studio
 
 # Generate Prisma client after schema changes
 npx prisma generate
 ```
+
+### HTTPS Local Development
+
+HTTPS is recommended for testing OAuth and secure cookies. Next.js 14 has built-in HTTPS support:
+
+```bash
+npm run dev:https
+```
+
+On first run, Next.js will generate self-signed certificates. You may need to:
+1. Accept the browser security warning (proceed to localhost)
+2. Update Google OAuth credentials to include `https://localhost:3000` as authorized redirect URI
+
+Environment variables are already configured for HTTPS in `.env.local`.
 
 ---
 

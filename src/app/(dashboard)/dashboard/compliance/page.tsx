@@ -15,9 +15,11 @@ import {
   FileText,
   Building2,
   XCircle,
+  Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/hooks/use-toast';
 
 // Types
@@ -57,18 +59,18 @@ type StatusFilter = 'ALL' | 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'OVERDUE' 
 type TaskTypeFilter = 'ALL' | 'GSTR1_FILING' | 'GSTR3B_FILING' | 'GSTR9_FILING' | 'ITR_FILING' | 'TDS_RETURN' | 'ADVANCE_TAX';
 
 const STATUS_COLORS = {
-  PENDING: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  IN_PROGRESS: 'bg-blue-100 text-blue-800 border-blue-200',
-  COMPLETED: 'bg-green-100 text-green-800 border-green-200',
-  OVERDUE: 'bg-red-100 text-red-800 border-red-200',
-  CANCELLED: 'bg-gray-100 text-gray-800 border-gray-200',
+  PENDING: 'bg-amber-50 text-amber-700 border-amber-200',
+  IN_PROGRESS: 'bg-blue-50 text-blue-700 border-blue-200',
+  COMPLETED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  OVERDUE: 'bg-red-50 text-red-700 border-red-200',
+  CANCELLED: 'bg-slate-100 text-slate-600 border-slate-200',
 };
 
 const PRIORITY_COLORS = {
-  LOW: 'bg-gray-100 text-gray-700',
-  MEDIUM: 'bg-blue-100 text-blue-700',
-  HIGH: 'bg-orange-100 text-orange-700',
-  URGENT: 'bg-red-100 text-red-700',
+  LOW: 'bg-slate-100 text-slate-600',
+  MEDIUM: 'bg-blue-50 text-blue-600',
+  HIGH: 'bg-orange-50 text-orange-600',
+  URGENT: 'bg-red-50 text-red-600',
 };
 
 const TASK_TYPE_LABELS: Record<string, string> = {
@@ -303,11 +305,13 @@ export default function ComplianceCalendarPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-            <Calendar className="h-6 w-6" />
+          <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+            <div className="p-2 rounded-xl bg-gradient-to-br from-primary/20 to-primary/5">
+              <Calendar className="h-5 w-5 text-primary" />
+            </div>
             Compliance Calendar
           </h1>
-          <p className="text-gray-500 mt-1">
+          <p className="text-slate-500 mt-1 text-sm">
             Track and manage all compliance deadlines
           </p>
         </div>
@@ -316,12 +320,12 @@ export default function ComplianceCalendarPage() {
           <Button
             variant="outline"
             onClick={() => setShowFilters(!showFilters)}
-            className="gap-2"
+            className="gap-2 hover:bg-slate-50"
           >
             <Filter className="h-4 w-4" />
             Filters
             {(statusFilter !== 'ALL' || taskTypeFilter !== 'ALL') && (
-              <span className="bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full text-xs">
+              <span className="bg-primary/10 text-primary px-2 py-0.5 rounded-full text-xs font-medium">
                 Active
               </span>
             )}
@@ -330,12 +334,12 @@ export default function ComplianceCalendarPage() {
           <Button
             onClick={handleGenerateTasks}
             disabled={generating}
-            className="gap-2"
+            className="gap-2 bg-primary hover:bg-primary/90 shadow-sm"
           >
             {generating ? (
               <RefreshCw className="h-4 w-4 animate-spin" />
             ) : (
-              <RefreshCw className="h-4 w-4" />
+              <Sparkles className="h-4 w-4" />
             )}
             Generate Tasks
           </Button>
@@ -344,57 +348,57 @@ export default function ComplianceCalendarPage() {
 
       {/* Stats Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="pt-6">
+        <Card className="overflow-hidden border-l-4 border-l-primary">
+          <CardContent className="pt-4 pb-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-blue-100 rounded-lg">
-                <FileText className="h-5 w-5 text-blue-600" />
+              <div className="p-2.5 bg-primary/10 rounded-xl">
+                <FileText className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{total}</p>
-                <p className="text-sm text-gray-500">Total Tasks</p>
+                <p className="text-2xl font-bold text-slate-800">{total}</p>
+                <p className="text-xs font-medium text-slate-500">Total Tasks</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="pt-6">
+        <Card className="overflow-hidden border-l-4 border-l-amber-500">
+          <CardContent className="pt-4 pb-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-yellow-100 rounded-lg">
-                <Clock className="h-5 w-5 text-yellow-600" />
+              <div className="p-2.5 bg-amber-50 rounded-xl">
+                <Clock className="h-5 w-5 text-amber-600" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{stats.pending}</p>
-                <p className="text-sm text-gray-500">Pending</p>
+                <p className="text-2xl font-bold text-slate-800">{stats.pending}</p>
+                <p className="text-xs font-medium text-slate-500">Pending</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="pt-6">
+        <Card className="overflow-hidden border-l-4 border-l-red-500">
+          <CardContent className="pt-4 pb-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-red-100 rounded-lg">
+              <div className="p-2.5 bg-red-50 rounded-xl">
                 <AlertTriangle className="h-5 w-5 text-red-600" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{stats.overdue}</p>
-                <p className="text-sm text-gray-500">Overdue</p>
+                <p className="text-2xl font-bold text-slate-800">{stats.overdue}</p>
+                <p className="text-xs font-medium text-slate-500">Overdue</p>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        <Card>
-          <CardContent className="pt-6">
+        <Card className="overflow-hidden border-l-4 border-l-emerald-500">
+          <CardContent className="pt-4 pb-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-green-100 rounded-lg">
-                <CheckCircle className="h-5 w-5 text-green-600" />
+              <div className="p-2.5 bg-emerald-50 rounded-xl">
+                <CheckCircle className="h-5 w-5 text-emerald-600" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{stats.completed}</p>
-                <p className="text-sm text-gray-500">Completed</p>
+                <p className="text-2xl font-bold text-slate-800">{stats.completed}</p>
+                <p className="text-xs font-medium text-slate-500">Completed</p>
               </div>
             </div>
           </CardContent>
@@ -403,11 +407,11 @@ export default function ComplianceCalendarPage() {
 
       {/* Filters */}
       {showFilters && (
-        <Card>
-          <CardContent className="pt-6">
+        <Card className="overflow-hidden">
+          <CardContent className="p-4">
             <div className="flex flex-wrap gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">
                   Status
                 </label>
                 <select
@@ -416,7 +420,7 @@ export default function ComplianceCalendarPage() {
                     setStatusFilter(e.target.value as StatusFilter);
                     setPage(1);
                   }}
-                  className="px-3 py-2 border rounded-md text-sm"
+                  className="h-10 px-3 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                 >
                   <option value="ALL">All Status</option>
                   <option value="PENDING">Pending</option>
@@ -428,7 +432,7 @@ export default function ComplianceCalendarPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">
                   Task Type
                 </label>
                 <select
@@ -437,7 +441,7 @@ export default function ComplianceCalendarPage() {
                     setTaskTypeFilter(e.target.value as TaskTypeFilter);
                     setPage(1);
                   }}
-                  className="px-3 py-2 border rounded-md text-sm"
+                  className="h-10 px-3 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                 >
                   <option value="ALL">All Types</option>
                   <option value="GSTR1_FILING">GSTR-1</option>
@@ -459,7 +463,7 @@ export default function ComplianceCalendarPage() {
                       setTaskTypeFilter('ALL');
                       setPage(1);
                     }}
-                    className="text-gray-500"
+                    className="text-slate-500 hover:text-slate-700"
                   >
                     <X className="h-4 w-4 mr-1" />
                     Clear Filters
@@ -472,37 +476,57 @@ export default function ComplianceCalendarPage() {
       )}
 
       {/* Task List */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Compliance Tasks</CardTitle>
-          <CardDescription>
+      <Card className="overflow-hidden">
+        <CardHeader className="border-b bg-gradient-to-r from-slate-50 to-white">
+          <CardTitle className="text-base font-semibold text-slate-800">Compliance Tasks</CardTitle>
+          <CardDescription className="text-sm">
             {total} {total === 1 ? 'task' : 'tasks'} found
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4">
           {loading ? (
-            <div className="flex items-center justify-center py-12">
-              <RefreshCw className="h-8 w-8 animate-spin text-gray-400" />
+            <div className="space-y-3">
+              {[1, 2, 3, 4].map((i) => (
+                <div key={i} className="p-4 border rounded-xl bg-slate-50/50">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-2 flex-1">
+                      <div className="flex items-center gap-2">
+                        <Skeleton className="h-5 w-24" />
+                        <Skeleton className="h-5 w-16 rounded-full" />
+                        <Skeleton className="h-5 w-14 rounded-full" />
+                      </div>
+                      <Skeleton className="h-4 w-48" />
+                    </div>
+                    <div className="text-right space-y-1">
+                      <Skeleton className="h-4 w-20 ml-auto" />
+                      <Skeleton className="h-3 w-16 ml-auto" />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           ) : tasks.length === 0 ? (
-            <div className="text-center py-12">
-              <Calendar className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+            <div className="text-center py-16">
+              <div className="mx-auto w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mb-4">
+                <Calendar className="h-8 w-8 text-slate-400" />
+              </div>
+              <h3 className="text-lg font-semibold text-slate-800 mb-2">
                 No tasks found
               </h3>
-              <p className="text-gray-500 mb-4">
+              <p className="text-slate-500 mb-6 max-w-sm mx-auto">
                 {statusFilter !== 'ALL' || taskTypeFilter !== 'ALL'
                   ? 'Try adjusting your filters'
                   : 'Generate tasks to get started'}
               </p>
               {statusFilter === 'ALL' && taskTypeFilter === 'ALL' && (
-                <Button onClick={handleGenerateTasks} disabled={generating}>
+                <Button onClick={handleGenerateTasks} disabled={generating} className="bg-primary hover:bg-primary/90">
+                  <Sparkles className="h-4 w-4 mr-2" />
                   Generate Tasks
                 </Button>
               )}
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2">
               {tasks.map((task) => {
                 const daysUntilDue = getDaysUntilDue(task.dueDate);
                 const isDueSoon = daysUntilDue >= 0 && daysUntilDue <= 3;
@@ -510,35 +534,38 @@ export default function ComplianceCalendarPage() {
                 return (
                   <div
                     key={task.id}
-                    className={`p-4 border rounded-lg hover:shadow-sm transition-shadow ${
-                      task.status === 'OVERDUE' ? 'border-red-200 bg-red-50' : ''
+                    className={`p-4 border rounded-xl transition-all duration-200 hover:shadow-md ${
+                      task.status === 'OVERDUE' 
+                        ? 'border-red-200 bg-gradient-to-r from-red-50/80 to-white' 
+                        : 'border-slate-200 bg-gradient-to-r from-slate-50/50 to-white hover:border-primary/30'
                     }`}
                   >
                     <div className="flex flex-col md:flex-row md:items-center gap-4">
                       {/* Task Info */}
                       <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h4 className="font-medium text-gray-900">
+                        <div className="flex items-center gap-2 mb-1.5 flex-wrap">
+                          <h4 className="font-semibold text-slate-800">
                             {TASK_TYPE_LABELS[task.taskType] || task.taskType}
                           </h4>
-                          <span className={`px-2 py-0.5 text-xs rounded border ${STATUS_COLORS[task.status]}`}>
+                          <span className={`px-2 py-0.5 text-xs font-medium rounded-full border ${STATUS_COLORS[task.status]}`}>
                             {task.status}
                           </span>
-                          <span className={`px-2 py-0.5 text-xs rounded ${PRIORITY_COLORS[task.priority]}`}>
+                          <span className={`px-2 py-0.5 text-xs font-medium rounded-full ${PRIORITY_COLORS[task.priority]}`}>
                             {task.priority}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-4 text-sm text-gray-500">
-                          <span className="flex items-center gap-1">
-                            <Building2 className="h-4 w-4" />
+                        <div className="flex items-center gap-4 text-sm text-slate-500">
+                          <span className="flex items-center gap-1.5">
+                            <Building2 className="h-3.5 w-3.5" />
                             {task.client.businessName}
                           </span>
+                          <span className="text-slate-400">•</span>
                           <span>Period: {task.period}</span>
                         </div>
 
                         {task.description && (
-                          <p className="text-sm text-gray-600 mt-1">
+                          <p className="text-sm text-slate-500 mt-1.5">
                             {task.description}
                           </p>
                         )}
@@ -547,12 +574,12 @@ export default function ComplianceCalendarPage() {
                       {/* Due Date */}
                       <div className="flex items-center gap-4">
                         <div className="text-right">
-                          <p className={`text-sm font-medium ${
+                          <p className={`text-sm font-semibold ${
                             task.status === 'OVERDUE' 
                               ? 'text-red-600' 
                               : isDueSoon 
-                                ? 'text-orange-600' 
-                                : 'text-gray-900'
+                                ? 'text-amber-600' 
+                                : 'text-slate-800'
                           }`}>
                             {formatDate(task.dueDate)}
                           </p>
@@ -560,8 +587,8 @@ export default function ComplianceCalendarPage() {
                             task.status === 'OVERDUE' 
                               ? 'text-red-500' 
                               : isDueSoon 
-                                ? 'text-orange-500' 
-                                : 'text-gray-500'
+                                ? 'text-amber-500' 
+                                : 'text-slate-500'
                           }`}>
                             {task.status === 'COMPLETED' 
                               ? 'Completed'
@@ -585,9 +612,9 @@ export default function ComplianceCalendarPage() {
                                 setSelectedTask(task);
                                 setShowCompleteModal(true);
                               }}
-                              className="gap-1"
+                              className="gap-1.5 bg-emerald-600 hover:bg-emerald-700 shadow-sm"
                             >
-                              <CheckCircle className="h-4 w-4" />
+                              <CheckCircle className="h-3.5 w-3.5" />
                               Complete
                             </Button>
                             <Button
@@ -597,16 +624,16 @@ export default function ComplianceCalendarPage() {
                                 setSelectedTask(task);
                                 setShowOverrideModal(true);
                               }}
-                              className="gap-1 text-gray-600"
+                              className="gap-1.5 text-slate-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
                             >
-                              <XCircle className="h-4 w-4" />
+                              <XCircle className="h-3.5 w-3.5" />
                               Cancel
                             </Button>
                           </div>
                         )}
 
                         {task.status === 'COMPLETED' && task.completedAt && (
-                          <div className="text-xs text-gray-500">
+                          <div className="text-xs text-slate-500 bg-emerald-50 px-2 py-1 rounded-lg">
                             Completed on {formatDate(task.completedAt)}
                           </div>
                         )}
@@ -620,9 +647,9 @@ export default function ComplianceCalendarPage() {
 
           {/* Pagination */}
           {(page > 1 || hasMore) && (
-            <div className="flex items-center justify-between mt-6 pt-4 border-t">
-              <p className="text-sm text-gray-500">
-                Showing {tasks.length} of {total} tasks
+            <div className="flex items-center justify-between mt-6 pt-4 border-t border-slate-200">
+              <p className="text-sm text-slate-500">
+                Showing <span className="font-medium text-slate-700">{tasks.length}</span> of <span className="font-medium text-slate-700">{total}</span> tasks
               </p>
               <div className="flex items-center gap-2">
                 <Button
@@ -630,17 +657,21 @@ export default function ComplianceCalendarPage() {
                   size="sm"
                   onClick={() => setPage(p => Math.max(1, p - 1))}
                   disabled={page === 1}
+                  className="hover:bg-slate-50"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft className="h-4 w-4 mr-1" />
+                  Previous
                 </Button>
-                <span className="text-sm text-gray-500">Page {page}</span>
+                <span className="text-sm text-slate-500 px-2">Page {page}</span>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={() => setPage(p => p + 1)}
                   disabled={!hasMore}
+                  className="hover:bg-slate-50"
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  Next
+                  <ChevronRight className="h-4 w-4 ml-1" />
                 </Button>
               </div>
             </div>
@@ -650,22 +681,22 @@ export default function ComplianceCalendarPage() {
 
       {/* Complete Task Modal */}
       {showCompleteModal && selectedTask && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
-            <h3 className="text-lg font-semibold mb-4">Complete Task</h3>
-            <p className="text-gray-600 mb-4">
-              Mark <strong>{TASK_TYPE_LABELS[selectedTask.taskType]}</strong> for{' '}
-              <strong>{selectedTask.client.businessName}</strong> as complete?
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 animate-fade-in">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-md mx-4 shadow-xl animate-scale-in">
+            <h3 className="text-lg font-semibold text-slate-800 mb-4">Complete Task</h3>
+            <p className="text-slate-600 mb-4">
+              Mark <strong className="text-slate-800">{TASK_TYPE_LABELS[selectedTask.taskType]}</strong> for{' '}
+              <strong className="text-slate-800">{selectedTask.client.businessName}</strong> as complete?
             </p>
 
             <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Notes (optional)
               </label>
               <textarea
                 value={completionNotes}
                 onChange={(e) => setCompletionNotes(e.target.value)}
-                className="w-full px-3 py-2 border rounded-md text-sm"
+                className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                 rows={3}
                 placeholder="Add any notes about this completion..."
               />
@@ -682,7 +713,11 @@ export default function ComplianceCalendarPage() {
               >
                 Cancel
               </Button>
-              <Button onClick={handleCompleteTask} disabled={submitting}>
+              <Button 
+                onClick={handleCompleteTask} 
+                disabled={submitting}
+                className="bg-emerald-600 hover:bg-emerald-700"
+              >
                 {submitting ? 'Completing...' : 'Mark Complete'}
               </Button>
             </div>
@@ -692,22 +727,22 @@ export default function ComplianceCalendarPage() {
 
       {/* Override/Cancel Task Modal */}
       {showOverrideModal && selectedTask && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md mx-4">
-            <h3 className="text-lg font-semibold mb-4">Cancel Task</h3>
-            <p className="text-gray-600 mb-4">
-              Cancel <strong>{TASK_TYPE_LABELS[selectedTask.taskType]}</strong> for{' '}
-              <strong>{selectedTask.client.businessName}</strong>?
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 animate-fade-in">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-md mx-4 shadow-xl animate-scale-in">
+            <h3 className="text-lg font-semibold text-slate-800 mb-4">Cancel Task</h3>
+            <p className="text-slate-600 mb-4">
+              Cancel <strong className="text-slate-800">{TASK_TYPE_LABELS[selectedTask.taskType]}</strong> for{' '}
+              <strong className="text-slate-800">{selectedTask.client.businessName}</strong>?
             </p>
 
             <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Reason <span className="text-red-500">*</span>
               </label>
               <select
                 value={overrideReason}
                 onChange={(e) => setOverrideReason(e.target.value)}
-                className="w-full px-3 py-2 border rounded-md text-sm"
+                className="w-full h-10 px-3 border border-slate-200 rounded-xl text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
               >
                 <option value="">Select a reason</option>
                 <option value="NOT_APPLICABLE">Not Applicable</option>
@@ -719,13 +754,13 @@ export default function ComplianceCalendarPage() {
             </div>
 
             <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">
                 Explanation <span className="text-red-500">*</span>
               </label>
               <textarea
                 value={overrideNotes}
                 onChange={(e) => setOverrideNotes(e.target.value)}
-                className="w-full px-3 py-2 border rounded-md text-sm"
+                className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
                 rows={3}
                 placeholder="Please explain why this task is being cancelled (min 10 characters)..."
               />
@@ -747,6 +782,7 @@ export default function ComplianceCalendarPage() {
                 variant="destructive"
                 onClick={handleOverrideTask}
                 disabled={submitting || !overrideReason || overrideNotes.length < 10}
+                className="bg-red-600 hover:bg-red-700"
               >
                 {submitting ? 'Cancelling...' : 'Cancel Task'}
               </Button>

@@ -79,6 +79,11 @@ export interface GSTReturnWithClient extends GSTReturn {
 
 export interface GSTReturnWithProofs extends GSTReturn {
   proofs: GSTReturnProof[];
+  client?: {
+    id: string;
+    businessName: string;
+    gstin: string | null;
+  };
 }
 
 export interface GSTReturnProof {

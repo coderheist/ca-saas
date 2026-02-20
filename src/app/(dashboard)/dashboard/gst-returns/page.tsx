@@ -298,15 +298,30 @@ function CreateReturnModal({
   });
   const { toast } = useToast();
 
+  // Calculate financial year from period (Indian FY: April to March)
+  const getFinancialYear = (period: string): string => {
+    if (!period) return '';
+    const [year, month] = period.split('-').map(Number);
+    // April onwards is the start of a new FY
+    const fyStartYear = month >= 4 ? year : year - 1;
+    const fyEndYear = (fyStartYear + 1) % 100;
+    return `${fyStartYear}-${fyEndYear.toString().padStart(2, '0')}`;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
 
     try {
+      const financialYear = getFinancialYear(formData.period);
       const response = await fetch('/api/gst-returns/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          financialYear,
+          dueDate: formData.dueDate ? new Date(formData.dueDate).toISOString() : undefined,
+        }),
       });
 
       if (!response.ok) {
@@ -474,7 +489,7 @@ export default function GSTReturnsPage() {
       if (!response.ok) return;
       
       const data = await response.json();
-      setClients(data.clients || []);
+      setClients(data.data || []);
     } catch (error) {
       // Silent fail - clients are optional for viewing
     }

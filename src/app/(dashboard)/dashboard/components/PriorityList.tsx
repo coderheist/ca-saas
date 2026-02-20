@@ -1,5 +1,5 @@
 // ===========================================
-// Priority List Component
+// Priority List Component - Professional Style
 // ===========================================
 // Risk-ranked action list - the heart of the dashboard
 // Shows what the CA should act on RIGHT NOW
@@ -11,6 +11,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   AlertTriangle,
   Clock,
@@ -20,6 +21,7 @@ import {
   RefreshCw,
   AlertCircle,
   CheckCircle2,
+  Zap,
 } from 'lucide-react';
 import type { PriorityItem, UrgencyLevel, RiskCategory } from '@/domain/dashboard/dashboard.types';
 
@@ -33,14 +35,14 @@ interface PriorityListProps {
 }
 
 // ===========================================
-// Urgency Styling
+// Urgency Styling - Professional Finance
 // ===========================================
 
-const urgencyStyles: Record<UrgencyLevel, { bg: string; text: string; border: string }> = {
-  CRITICAL: { bg: 'bg-red-50', text: 'text-red-700', border: 'border-red-200' },
-  HIGH: { bg: 'bg-orange-50', text: 'text-orange-700', border: 'border-orange-200' },
-  MEDIUM: { bg: 'bg-yellow-50', text: 'text-yellow-700', border: 'border-yellow-200' },
-  LOW: { bg: 'bg-gray-50', text: 'text-gray-700', border: 'border-gray-200' },
+const urgencyStyles: Record<UrgencyLevel, { bg: string; text: string; border: string; dot: string }> = {
+  CRITICAL: { bg: 'bg-red-50', text: 'text-red-700', border: 'border-l-red-500', dot: 'bg-red-500' },
+  HIGH: { bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-l-amber-500', dot: 'bg-amber-500' },
+  MEDIUM: { bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-l-blue-500', dot: 'bg-blue-500' },
+  LOW: { bg: 'bg-slate-50', text: 'text-slate-600', border: 'border-l-slate-300', dot: 'bg-slate-400' },
 };
 
 const urgencyLabels: Record<UrgencyLevel, string> = {
@@ -101,17 +103,21 @@ export function PriorityList({ initialData, limit = 10 }: PriorityListProps) {
   if (loading) {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-orange-500" />
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Zap className="h-5 w-5 text-amber-500" />
             Top Priorities
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="animate-pulse">
-                <div className="h-16 bg-gray-100 rounded-lg" />
+            {[1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="flex items-start gap-4 p-4 rounded-xl border bg-white">
+                <Skeleton className="h-10 w-10 rounded-xl flex-shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-3 w-1/2" />
+                </div>
               </div>
             ))}
           </div>
@@ -123,18 +129,22 @@ export function PriorityList({ initialData, limit = 10 }: PriorityListProps) {
   if (error) {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-orange-500" />
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Zap className="h-5 w-5 text-amber-500" />
             Top Priorities
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-center py-6">
-            <p className="text-red-600 mb-2">{error}</p>
+          <div className="text-center py-8">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-red-100 mb-4">
+              <AlertCircle className="h-6 w-6 text-red-600" />
+            </div>
+            <p className="text-red-600 font-medium mb-1">Unable to load priorities</p>
+            <p className="text-sm text-slate-500 mb-4">{error}</p>
             <Button variant="outline" size="sm" onClick={fetchPriorities}>
               <RefreshCw className="h-4 w-4 mr-2" />
-              Retry
+              Try Again
             </Button>
           </div>
         </CardContent>
@@ -145,16 +155,19 @@ export function PriorityList({ initialData, limit = 10 }: PriorityListProps) {
   if (priorities.length === 0) {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CheckCircle2 className="h-5 w-5 text-green-500" />
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <CheckCircle2 className="h-5 w-5 text-emerald-500" />
             All Clear
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="text-center py-6 text-muted-foreground">
-            <p>No urgent items requiring attention</p>
-            <p className="text-sm mt-1">Great work staying on top of things!</p>
+          <div className="text-center py-10">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-emerald-100 mb-4">
+              <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+            </div>
+            <p className="font-semibold text-slate-900">No urgent items</p>
+            <p className="text-sm text-slate-500 mt-1">Great work staying on top of things!</p>
           </div>
         </CardContent>
       </Card>
@@ -163,18 +176,26 @@ export function PriorityList({ initialData, limit = 10 }: PriorityListProps) {
   
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="flex items-center gap-2">
-          <AlertTriangle className="h-5 w-5 text-orange-500" />
+      <CardHeader className="flex flex-row items-center justify-between pb-3">
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <Zap className="h-5 w-5 text-amber-500" />
           Top Priorities
+          <span className="ml-2 px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-600">
+            {priorities.length}
+          </span>
         </CardTitle>
-        <Button variant="ghost" size="sm" onClick={fetchPriorities}>
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          onClick={fetchPriorities}
+          className="text-slate-500 hover:text-slate-700"
+        >
           <RefreshCw className="h-4 w-4" />
         </Button>
       </CardHeader>
       <CardContent>
         <div className="space-y-2">
-          {priorities.map((item) => {
+          {priorities.map((item, index) => {
             const Icon = categoryIcons[item.category] || AlertTriangle;
             const style = urgencyStyles[item.urgency];
             
@@ -182,35 +203,39 @@ export function PriorityList({ initialData, limit = 10 }: PriorityListProps) {
               <Link
                 key={item.id}
                 href={item.link}
-                className={`block p-3 rounded-lg border transition-colors hover:bg-gray-50 ${style.border}`}
+                className={`group block p-4 rounded-xl border-l-4 bg-white border border-slate-200 shadow-card 
+                           hover:shadow-card-hover hover:border-primary/20 transition-all duration-200 
+                           ${style.border}`}
+                style={{ animationDelay: `${index * 50}ms` }}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3 flex-1 min-w-0">
-                    <div className={`p-2 rounded-full ${style.bg}`}>
-                      <Icon className={`h-4 w-4 ${style.text}`} />
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-4 flex-1 min-w-0">
+                    <div className={`p-2.5 rounded-xl ${style.bg} flex-shrink-0`}>
+                      <Icon className={`h-5 w-5 ${style.text}`} />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium truncate">{item.clientName}</span>
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="font-semibold text-slate-900 truncate">{item.clientName}</span>
                         <span
-                          className={`px-2 py-0.5 text-xs rounded-full ${style.bg} ${style.text}`}
+                          className={`inline-flex items-center px-2 py-0.5 text-xs font-medium rounded-full ${style.bg} ${style.text}`}
                         >
+                          <span className={`w-1.5 h-1.5 rounded-full ${style.dot} mr-1.5`} />
                           {urgencyLabels[item.urgency]}
                         </span>
                       </div>
-                      <p className="text-sm text-muted-foreground truncate">
+                      <p className="text-sm font-medium text-slate-700 truncate">
                         {item.title}
                       </p>
-                      <p className="text-xs text-muted-foreground mt-1">
+                      <p className="text-xs text-slate-500 mt-1 line-clamp-1">
                         {item.message}
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <div className="flex items-center gap-3 text-sm text-slate-500 flex-shrink-0">
                     {item.dueDate && (
-                      <div className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" />
-                        <span>
+                      <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg bg-slate-50">
+                        <Clock className="h-3.5 w-3.5" />
+                        <span className="text-xs font-medium">
                           {new Date(item.dueDate).toLocaleDateString('en-IN', {
                             day: 'numeric',
                             month: 'short',
@@ -218,7 +243,7 @@ export function PriorityList({ initialData, limit = 10 }: PriorityListProps) {
                         </span>
                       </div>
                     )}
-                    <ArrowRight className="h-4 w-4" />
+                    <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-primary group-hover:translate-x-1 transition-all" />
                   </div>
                 </div>
               </Link>
@@ -227,10 +252,10 @@ export function PriorityList({ initialData, limit = 10 }: PriorityListProps) {
         </div>
         
         {priorities.length >= limit && (
-          <div className="mt-4 text-center">
+          <div className="mt-4 pt-4 border-t border-slate-100 text-center">
             <Link href="/dashboard/compliance">
-              <Button variant="outline" size="sm">
-                View All
+              <Button variant="outline" size="sm" className="hover:bg-slate-50">
+                View All Tasks
                 <ArrowRight className="h-4 w-4 ml-2" />
               </Button>
             </Link>

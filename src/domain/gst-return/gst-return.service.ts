@@ -385,6 +385,7 @@ export async function getReturnById(
 
   return {
     ...mapPrismaToReturn(gstReturn),
+    client: gstReturn.client,
     proofs: gstReturn.proofs.map((p) => ({
       id: p.id,
       gstReturnId: p.gstReturnId,

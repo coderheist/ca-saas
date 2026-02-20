@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "node --no-deprecation node_modules/next/dist/bin/next dev",
+    "dev:https": "node --no-deprecation node_modules/next/dist/bin/next dev --experimental-https",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -12,7 +13,14 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
-    "typecheck": "tsc --noEmit"
+    "db:seed-test": "tsx prisma/seed-test-data.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run src/tests/unit",
+    "test:integration": "vitest run src/tests/integration",
+    "test:coverage": "vitest run --coverage",
+    "test:ui": "vitest --ui"
   },
   "dependencies": {
     "@google/generative-ai": "^0.2.1",
@@ -57,6 +65,7 @@
     "zustand": "^4.5.1"
   },
   "devDependencies": {
+    "@next/env": "^16.1.6",
     "@types/node": "^20.11.20",
     "@types/papaparse": "^5.3.14",
     "@types/pdf-parse": "^1.1.5",
@@ -65,6 +74,7 @@
     "autoprefixer": "^10.4.17",
     "eslint": "^8.57.0",
     "eslint-config-next": "14.1.0",
+    "local-ssl-proxy": "^2.0.5",
     "postcss": "^8.4.35",
     "prisma": "^5.20.0",
     "tailwindcss": "^3.4.1",

@@ -19,6 +19,9 @@ import {
   CheckCircle,
   ArrowRight,
   AlertCircle,
+  TrendingUp,
+  TrendingDown,
+  Plus,
 } from 'lucide-react';
 import { getDashboardService, canAccessDashboard } from '@/domain/dashboard';
 import { isDashboardEnabled, getDashboardMaintenanceMessage } from '@/infrastructure/feature-flags/dashboard.flag';
@@ -71,7 +74,7 @@ export default async function DashboardPage() {
         <Card className="max-w-md">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-yellow-500" />
+              <AlertCircle className="h-5 w-5 text-amber-500" />
               Dashboard Unavailable
             </CardTitle>
           </CardHeader>
@@ -94,73 +97,95 @@ export default async function DashboardPage() {
   const greeting = getGreeting();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-w-7xl mx-auto">
       {/* Page Header */}
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          {greeting}, {session.user.name?.split(' ')[0] || 'there'}
-        </h1>
-        <p className="text-muted-foreground">
-          Here's what needs your attention today
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            {greeting}, {session.user.name?.split(' ')[0] || 'there'}
+          </h1>
+          <p className="text-slate-500 mt-1">
+            Here&apos;s what needs your attention today
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          <Link href="/dashboard/clients/new">
+            <Button className="shadow-md">
+              <Plus className="mr-2 h-4 w-4" />
+              Add Client
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Summary Stats - Quick Glance */}
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-4">
-        <Card className={summary?.overdueTasks ? 'border-red-200 bg-red-50/50' : ''}>
+        {/* Overdue Card */}
+        <Card className={`relative overflow-hidden border-l-4 ${summary?.overdueTasks ? 'border-l-red-500 bg-gradient-to-br from-red-50 to-white' : 'border-l-slate-300'}`}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Overdue</CardTitle>
-            <AlertTriangle className={`h-4 w-4 ${summary?.overdueTasks ? 'text-red-500' : 'text-muted-foreground'}`} />
+            <CardTitle className="text-sm font-medium text-slate-600">Overdue</CardTitle>
+            <div className={`p-2 rounded-lg ${summary?.overdueTasks ? 'bg-red-100' : 'bg-slate-100'}`}>
+              <AlertTriangle className={`h-4 w-4 ${summary?.overdueTasks ? 'text-red-600' : 'text-slate-500'}`} />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className={`text-2xl font-bold ${summary?.overdueTasks ? 'text-red-600' : ''}`}>
+            <div className={`text-3xl font-bold ${summary?.overdueTasks ? 'text-red-600' : 'text-slate-900'}`}>
               {summary?.overdueTasks ?? '-'}
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-slate-500 mt-1">
               {summary?.overdueTasks ? 'Requires immediate action' : 'All caught up!'}
             </p>
           </CardContent>
         </Card>
 
-        <Card className={summary?.pendingNotices ? 'border-purple-200' : ''}>
+        {/* Notices Card */}
+        <Card className={`relative overflow-hidden border-l-4 ${summary?.pendingNotices ? 'border-l-purple-500' : 'border-l-slate-300'}`}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Notices</CardTitle>
-            <FileText className="h-4 w-4 text-purple-500" />
+            <CardTitle className="text-sm font-medium text-slate-600">Notices</CardTitle>
+            <div className={`p-2 rounded-lg ${summary?.pendingNotices ? 'bg-purple-100' : 'bg-slate-100'}`}>
+              <FileText className={`h-4 w-4 ${summary?.pendingNotices ? 'text-purple-600' : 'text-slate-500'}`} />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{summary?.pendingNotices ?? '-'}</div>
-            <p className="text-xs text-muted-foreground">
+            <div className="text-3xl font-bold text-slate-900">{summary?.pendingNotices ?? '-'}</div>
+            <p className="text-xs text-slate-500 mt-1">
               Requiring attention
             </p>
           </CardContent>
         </Card>
 
-        <Card>
+        {/* Due This Week Card */}
+        <Card className={`relative overflow-hidden border-l-4 ${summary?.upcomingDeadlines ? 'border-l-amber-500' : 'border-l-slate-300'}`}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Due This Week</CardTitle>
-            <Clock className="h-4 w-4 text-orange-500" />
+            <CardTitle className="text-sm font-medium text-slate-600">Due This Week</CardTitle>
+            <div className={`p-2 rounded-lg ${summary?.upcomingDeadlines ? 'bg-amber-100' : 'bg-slate-100'}`}>
+              <Clock className={`h-4 w-4 ${summary?.upcomingDeadlines ? 'text-amber-600' : 'text-slate-500'}`} />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{summary?.upcomingDeadlines ?? '-'}</div>
-            <p className="text-xs text-muted-foreground">
+            <div className="text-3xl font-bold text-slate-900">{summary?.upcomingDeadlines ?? '-'}</div>
+            <p className="text-xs text-slate-500 mt-1">
               Tasks approaching
             </p>
           </CardContent>
         </Card>
 
-        <Card className={summary?.reconciliationGaps ? 'border-amber-200' : ''}>
+        {/* ITC at Risk Card */}
+        <Card className={`relative overflow-hidden border-l-4 ${summary?.reconciliationGaps ? 'border-l-emerald-500' : 'border-l-slate-300'}`}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">ITC at Risk</CardTitle>
-            <Calculator className="h-4 w-4 text-amber-500" />
+            <CardTitle className="text-sm font-medium text-slate-600">ITC at Risk</CardTitle>
+            <div className={`p-2 rounded-lg ${summary?.reconciliationGaps ? 'bg-emerald-100' : 'bg-slate-100'}`}>
+              <Calculator className={`h-4 w-4 ${summary?.reconciliationGaps ? 'text-emerald-600' : 'text-slate-500'}`} />
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
+            <div className="text-3xl font-bold text-slate-900">
               {summary?.totalITCAtRisk 
                 ? `₹${formatAmount(summary.totalITCAtRisk)}`
                 : '₹0'
               }
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-slate-500 mt-1">
               {summary?.reconciliationGaps 
                 ? `${summary.reconciliationGaps} gaps found`
                 : 'No gaps'
@@ -194,32 +219,32 @@ export default async function DashboardPage() {
           
           {/* Quick Actions */}
           <Card>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base">Quick Actions</CardTitle>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base font-semibold text-slate-900">Quick Actions</CardTitle>
             </CardHeader>
             <CardContent className="grid gap-2">
               <Link href="/dashboard/clients/new">
-                <Button variant="outline" size="sm" className="w-full justify-start">
-                  <Users className="mr-2 h-3 w-3" />
-                  Add Client
+                <Button variant="outline" size="sm" className="w-full justify-start h-10 hover:bg-slate-50 hover:border-primary/30 transition-all">
+                  <Users className="mr-3 h-4 w-4 text-slate-500" />
+                  <span className="font-medium">Add Client</span>
                 </Button>
               </Link>
               <Link href="/dashboard/gst-reconciliation/new">
-                <Button variant="outline" size="sm" className="w-full justify-start">
-                  <Calculator className="mr-2 h-3 w-3" />
-                  Start Reconciliation
+                <Button variant="outline" size="sm" className="w-full justify-start h-10 hover:bg-slate-50 hover:border-primary/30 transition-all">
+                  <Calculator className="mr-3 h-4 w-4 text-slate-500" />
+                  <span className="font-medium">Start Reconciliation</span>
                 </Button>
               </Link>
               <Link href="/dashboard/notices">
-                <Button variant="outline" size="sm" className="w-full justify-start">
-                  <FileText className="mr-2 h-3 w-3" />
-                  Upload Notice
+                <Button variant="outline" size="sm" className="w-full justify-start h-10 hover:bg-slate-50 hover:border-primary/30 transition-all">
+                  <FileText className="mr-3 h-4 w-4 text-slate-500" />
+                  <span className="font-medium">Upload Notice</span>
                 </Button>
               </Link>
               <Link href="/dashboard/compliance">
-                <Button variant="outline" size="sm" className="w-full justify-start">
-                  <CheckCircle className="mr-2 h-3 w-3" />
-                  View All Tasks
+                <Button variant="outline" size="sm" className="w-full justify-start h-10 hover:bg-slate-50 hover:border-primary/30 transition-all">
+                  <CheckCircle className="mr-3 h-4 w-4 text-slate-500" />
+                  <span className="font-medium">View All Tasks</span>
                 </Button>
               </Link>
             </CardContent>

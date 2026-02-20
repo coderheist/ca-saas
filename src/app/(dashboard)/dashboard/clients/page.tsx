@@ -4,7 +4,19 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
+import { 
+  Plus, 
+  Search, 
+  ChevronRight, 
+  Users, 
+  AlertCircle, 
+  Building2,
+  Filter,
+  ChevronLeft
+} from 'lucide-react';
 
 interface Client {
   id: string;
@@ -22,6 +34,18 @@ interface ListClientsResponse {
   limit: number;
   hasMore: boolean;
 }
+
+const statusConfig: Record<string, { bg: string; text: string; dot: string }> = {
+  ACTIVE: { bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500' },
+  ONHOLD: { bg: 'bg-amber-50', text: 'text-amber-700', dot: 'bg-amber-500' },
+  INACTIVE: { bg: 'bg-slate-100', text: 'text-slate-600', dot: 'bg-slate-400' },
+};
+
+const filingLabels: Record<string, string> = {
+  MONTHLY: 'Monthly',
+  QUARTERLY: 'Quarterly',
+  NA: 'N/A',
+};
 
 export default function ClientsPage() {
   const router = useRouter();
@@ -79,81 +103,47 @@ export default function ClientsPage() {
     fetchClients();
   };
 
-  const getStatusBadgeClass = (status: string) => {
-    switch (status) {
-      case 'ACTIVE':
-        return 'bg-green-100 text-green-800';
-      case 'ONHOLD':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'INACTIVE':
-        return 'bg-gray-100 text-gray-800';
-      default:
-        return 'bg-gray-100 text-gray-800';
-    }
-  };
-
-  const getFilingFrequencyLabel = (freq: string) => {
-    switch (freq) {
-      case 'MONTHLY':
-        return 'Monthly';
-      case 'QUARTERLY':
-        return 'Quarterly';
-      case 'NA':
-        return 'N/A';
-      default:
-        return freq;
-    }
-  };
-
   return (
-    <div className="container mx-auto py-8 px-4">
-      <div className="flex justify-between items-center mb-6">
+    <div className="space-y-6">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">Clients</h1>
-          <p className="text-muted-foreground mt-1">
-            Manage your firm&apos;s clients
+          <h1 className="text-2xl font-bold text-slate-800">Clients</h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Manage your firm&apos;s clients and their compliance
           </p>
         </div>
         <Link href="/dashboard/clients/new">
-          <Button>
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-5 w-5 mr-2"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-            >
-              <path
-                fillRule="evenodd"
-                d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
-                clipRule="evenodd"
-              />
-            </svg>
+          <Button className="bg-primary hover:bg-primary/90 shadow-sm">
+            <Plus className="h-4 w-4 mr-2" />
             Add Client
           </Button>
         </Link>
       </div>
 
-      {/* Search and Filter */}
-      <Card className="mb-6">
-        <CardContent className="pt-6">
-          <form onSubmit={handleSearchSubmit} className="flex gap-4 flex-wrap">
-            <div className="flex-1 min-w-[200px]">
-              <input
+      {/* Search and Filters */}
+      <Card className="overflow-hidden">
+        <CardContent className="p-4">
+          <form onSubmit={handleSearchSubmit} className="flex gap-3 flex-wrap">
+            <div className="flex-1 min-w-[240px] relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Input
                 type="text"
                 placeholder="Search by name or GSTIN..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="pl-9"
               />
             </div>
-            <div className="min-w-[150px]">
+            <div className="min-w-[160px] relative">
+              <Filter className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
               <select
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
                   setPage(1);
                 }}
-                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full h-10 pl-9 pr-4 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
               >
                 <option value="">All Statuses</option>
                 <option value="ACTIVE">Active</option>
@@ -161,7 +151,8 @@ export default function ClientsPage() {
                 <option value="INACTIVE">Inactive</option>
               </select>
             </div>
-            <Button type="submit" variant="outline">
+            <Button type="submit" variant="outline" className="hover:bg-slate-50">
+              <Search className="h-4 w-4 mr-2" />
               Search
             </Button>
           </form>
@@ -170,44 +161,65 @@ export default function ClientsPage() {
 
       {/* Error State */}
       {error && (
-        <Card className="mb-6 border-red-200 bg-red-50">
-          <CardContent className="pt-6">
-            <p className="text-red-600">{error}</p>
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-red-100">
+              <AlertCircle className="h-5 w-5 text-red-600" />
+            </div>
+            <div>
+              <p className="font-medium text-red-800">Error loading clients</p>
+              <p className="text-sm text-red-600">{error}</p>
+            </div>
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={fetchClients}
+              className="ml-auto border-red-200 text-red-700 hover:bg-red-100"
+            >
+              Retry
+            </Button>
           </CardContent>
         </Card>
       )}
 
       {/* Loading State */}
       {loading && (
-        <div className="flex justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
+        <div className="space-y-3">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <Card key={i} className="overflow-hidden">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <Skeleton className="h-10 w-10 rounded-lg" />
+                    <div className="space-y-2">
+                      <Skeleton className="h-5 w-40" />
+                      <Skeleton className="h-4 w-60" />
+                    </div>
+                  </div>
+                  <Skeleton className="h-6 w-16 rounded-full" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
         </div>
       )}
 
       {/* Empty State */}
       {!loading && !error && clients.length === 0 && (
-        <Card>
-          <CardContent className="py-12 text-center">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              className="h-12 w-12 mx-auto text-gray-400 mb-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-              />
-            </svg>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No clients yet</h3>
-            <p className="text-gray-500 mb-4">
-              Get started by adding your first client
+        <Card className="overflow-hidden">
+          <CardContent className="py-16 text-center">
+            <div className="mx-auto w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mb-4">
+              <Users className="h-8 w-8 text-slate-400" />
+            </div>
+            <h3 className="text-lg font-semibold text-slate-800 mb-2">No clients yet</h3>
+            <p className="text-slate-500 mb-6 max-w-sm mx-auto">
+              Get started by adding your first client to manage their compliance
             </p>
             <Link href="/dashboard/clients/new">
-              <Button>Add Your First Client</Button>
+              <Button className="bg-primary hover:bg-primary/90">
+                <Plus className="h-4 w-4 mr-2" />
+                Add Your First Client
+              </Button>
             </Link>
           </CardContent>
         </Card>
@@ -216,76 +228,79 @@ export default function ClientsPage() {
       {/* Client List */}
       {!loading && !error && clients.length > 0 && (
         <>
-          <div className="grid gap-4">
-            {clients.map((client) => (
-              <Card
-                key={client.id}
-                className="hover:shadow-md transition-shadow cursor-pointer"
-                onClick={() => router.push(`/dashboard/clients/${client.id}`)}
-              >
-                <CardContent className="py-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3">
-                        <h3 className="font-semibold text-lg">{client.name}</h3>
-                        <span
-                          className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusBadgeClass(
-                            client.status
-                          )}`}
-                        >
-                          {client.status}
-                        </span>
+          <div className="space-y-2">
+            {clients.map((client) => {
+              const status = statusConfig[client.status] || statusConfig.INACTIVE;
+              
+              return (
+                <Card
+                  key={client.id}
+                  className="overflow-hidden group cursor-pointer border-slate-200 hover:border-primary/30 hover:shadow-md transition-all duration-200"
+                  onClick={() => router.push(`/dashboard/clients/${client.id}`)}
+                >
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex items-center gap-4 flex-1 min-w-0">
+                        <div className="p-2.5 rounded-xl bg-gradient-to-br from-primary/10 to-primary/5 shrink-0">
+                          <Building2 className="h-5 w-5 text-primary" />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-3 mb-1">
+                            <h3 className="font-semibold text-slate-800 truncate group-hover:text-primary transition-colors">
+                              {client.name}
+                            </h3>
+                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium rounded-full ${status.bg} ${status.text}`}>
+                              <span className={`w-1.5 h-1.5 rounded-full ${status.dot}`} />
+                              {client.status}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-4 text-sm text-slate-500">
+                            {client.gstin && (
+                              <span className="font-mono text-xs bg-slate-100 px-2 py-0.5 rounded">
+                                {client.gstin}
+                              </span>
+                            )}
+                            <span>
+                              {filingLabels[client.filingFrequency] || client.filingFrequency} Filing
+                            </span>
+                          </div>
+                        </div>
                       </div>
-                      <div className="flex gap-4 mt-2 text-sm text-gray-600">
-                        {client.gstin && (
-                          <span>
-                            <strong>GSTIN:</strong> {client.gstin}
-                          </span>
-                        )}
-                        <span>
-                          <strong>Filing:</strong>{' '}
-                          {getFilingFrequencyLabel(client.filingFrequency)}
-                        </span>
-                      </div>
+                      <ChevronRight className="h-5 w-5 text-slate-300 group-hover:text-primary group-hover:translate-x-0.5 transition-all shrink-0" />
                     </div>
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      className="h-5 w-5 text-gray-400"
-                      viewBox="0 0 20 20"
-                      fill="currentColor"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
 
           {/* Pagination */}
-          <div className="flex justify-between items-center mt-6">
-            <p className="text-sm text-gray-600">
-              Showing {(page - 1) * limit + 1} -{' '}
-              {Math.min(page * limit, total)} of {total} clients
+          <div className="flex flex-col sm:flex-row justify-between items-center gap-4 pt-2">
+            <p className="text-sm text-slate-500">
+              Showing <span className="font-medium text-slate-700">{(page - 1) * limit + 1}</span> to{' '}
+              <span className="font-medium text-slate-700">{Math.min(page * limit, total)}</span> of{' '}
+              <span className="font-medium text-slate-700">{total}</span> clients
             </p>
             <div className="flex gap-2">
               <Button
                 variant="outline"
+                size="sm"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
+                className="hover:bg-slate-50"
               >
+                <ChevronLeft className="h-4 w-4 mr-1" />
                 Previous
               </Button>
               <Button
                 variant="outline"
+                size="sm"
                 disabled={!hasMore}
                 onClick={() => setPage((p) => p + 1)}
+                className="hover:bg-slate-50"
               >
                 Next
+                <ChevronRight className="h-4 w-4 ml-1" />
               </Button>
             </div>
           </div>

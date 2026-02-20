@@ -1,5 +1,5 @@
 // ===========================================
-// Dashboard Navigation Component
+// Dashboard Navigation - Professional Sidebar
 // ===========================================
 
 'use client';
@@ -18,6 +18,8 @@ import {
   BarChart3,
   FileSpreadsheet,
   Bell,
+  ChevronRight,
+  Building2,
 } from 'lucide-react';
 
 interface NavItem {
@@ -25,6 +27,7 @@ interface NavItem {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   requiredRoles?: string[];
+  badge?: number;
 }
 
 const navItems: NavItem[] = [
@@ -39,7 +42,7 @@ const navItems: NavItem[] = [
     icon: Users,
   },
   {
-    title: 'Compliance Calendar',
+    title: 'Compliance',
     href: '/dashboard/compliance',
     icon: Calendar,
   },
@@ -49,7 +52,7 @@ const navItems: NavItem[] = [
     icon: FileText,
   },
   {
-    title: 'GST Reconciliation',
+    title: 'Reconciliation',
     href: '/dashboard/gst-reconciliation',
     icon: FileSpreadsheet,
   },
@@ -102,28 +105,52 @@ export function DashboardNav({ user }: DashboardNavProps) {
     });
   };
 
+  const isActive = (href: string) => {
+    if (href === '/dashboard') {
+      return pathname === href;
+    }
+    return pathname === href || pathname.startsWith(href + '/');
+  };
+
   return (
-    <aside className="w-64 border-r bg-card flex flex-col">
+    <aside className="w-64 bg-sidebar flex flex-col border-r border-sidebar-border">
       {/* Logo */}
-      <div className="h-16 flex items-center px-6 border-b">
-        <Link href="/dashboard" className="flex items-center space-x-2">
-          <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-            <span className="text-xl font-bold text-primary-foreground">C</span>
+      <div className="h-16 flex items-center px-6 border-b border-sidebar-border">
+        <Link href="/dashboard" className="flex items-center space-x-3">
+          <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-primary to-blue-600 flex items-center justify-center shadow-md">
+            <span className="text-lg font-bold text-white">C</span>
           </div>
-          <span className="text-xl font-bold">CAFlow AI</span>
+          <span className="text-xl font-bold text-sidebar-foreground tracking-tight">
+            CAFlow
+          </span>
         </Link>
       </div>
 
-      {/* Firm Name */}
-      <div className="px-6 py-4 border-b">
-        <p className="text-xs text-muted-foreground uppercase tracking-wider">Firm</p>
-        <p className="font-medium truncate">{user.firmName || 'No Firm'}</p>
+      {/* Firm Selector */}
+      <div className="px-4 py-4 border-b border-sidebar-border">
+        <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-sidebar-accent/50 hover:bg-sidebar-accent transition-colors cursor-pointer">
+          <div className="h-8 w-8 rounded-lg bg-primary/20 flex items-center justify-center">
+            <Building2 className="h-4 w-4 text-primary-foreground/80" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-sidebar-foreground truncate">
+              {user.firmName || 'No Firm'}
+            </p>
+            <p className="text-xs text-sidebar-foreground/60 capitalize">
+              {user.firmRole?.replace('_', ' ').toLowerCase() || 'Member'}
+            </p>
+          </div>
+          <ChevronRight className="h-4 w-4 text-sidebar-foreground/40" />
+        </div>
       </div>
 
       {/* Main Navigation */}
-      <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
+      <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto scrollbar-thin">
+        <p className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
+          Main Menu
+        </p>
         {filterByRole(navItems).map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+          const active = isActive(item.href);
           const Icon = item.icon;
 
           return (
@@ -131,23 +158,31 @@ export function DashboardNav({ user }: DashboardNavProps) {
               key={item.href}
               href={item.href}
               className={cn(
-                'flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors',
-                isActive
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150',
+                active
+                  ? 'bg-primary text-white shadow-md'
+                  : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent'
               )}
             >
-              <Icon className="h-5 w-5" />
-              {item.title}
+              <Icon className={cn('h-5 w-5', active ? 'text-white' : 'text-sidebar-foreground/60')} />
+              <span className="flex-1">{item.title}</span>
+              {item.badge && item.badge > 0 && (
+                <span className="px-2 py-0.5 text-[10px] font-semibold rounded-full bg-red-500 text-white">
+                  {item.badge}
+                </span>
+              )}
             </Link>
           );
         })}
       </nav>
 
       {/* Bottom Navigation */}
-      <div className="border-t px-4 py-4 space-y-1">
+      <div className="border-t border-sidebar-border px-3 py-4 space-y-1">
+        <p className="px-3 mb-2 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
+          Settings
+        </p>
         {filterByRole(bottomNavItems).map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
+          const active = isActive(item.href);
           const Icon = item.icon;
 
           return (
@@ -155,13 +190,13 @@ export function DashboardNav({ user }: DashboardNavProps) {
               key={item.href}
               href={item.href}
               className={cn(
-                'flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors',
-                isActive
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-150',
+                active
+                  ? 'bg-primary text-white shadow-md'
+                  : 'text-sidebar-foreground/70 hover:text-sidebar-foreground hover:bg-sidebar-accent'
               )}
             >
-              <Icon className="h-5 w-5" />
+              <Icon className={cn('h-5 w-5', active ? 'text-white' : 'text-sidebar-foreground/60')} />
               {item.title}
             </Link>
           );

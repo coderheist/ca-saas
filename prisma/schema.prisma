@@ -36,6 +36,7 @@ model User {
   aiLogs        AILog[]
   activities    ActivityLog[]
   auditLogs     AuditLog[]
+  importJobs    ImportJob[]
   
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -129,6 +130,9 @@ model Firm {
   
   // Audit & Security
   auditLogs       AuditLog[]
+  
+  // Bulk Import
+  importJobs      ImportJob[]
   
   // Subscription
   subscription    Subscription?
@@ -1451,6 +1455,11 @@ enum AuditAction {
   ACCESS_DENIED
   RATE_LIMIT_HIT
   SUSPICIOUS_ACTIVITY
+  
+  // Bulk Import
+  BULK_IMPORT_STARTED
+  BULK_IMPORT_COMPLETED
+  BULK_IMPORT_FAILED
 }
 
 enum AuditEntityType {
@@ -1469,6 +1478,103 @@ enum AuditEntityType {
   SETTINGS
   API_KEY
   SYSTEM
+  IMPORT_JOB
+}
+
+// ===========================================
+// BULK IMPORT SYSTEM
+// ===========================================
+
+// Import job tracking
+model ImportJob {
+  id              String   @id @default(cuid())
+  
+  // Tenant isolation
+  firmId          String
+  firm            Firm     @relation(fields: [firmId], references: [id], onDelete: Cascade)
+  
+  // Who initiated the import
+  uploadedById    String
+  uploadedBy      User     @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  
+  // Import type
+  importType      ImportType
+  
+  // File info
+  originalFileName String
+  fileSize        Int       // bytes
+  
+  // Status tracking
+  status          ImportJobStatus @default(UPLOADED)
+  
+  // Row counts
+  totalRows       Int       @default(0)
+  validRows       Int       @default(0)
+  failedRows      Int       @default(0)
+  skippedRows     Int       @default(0)
+  
+  // Processing details
+  previewData     Json?     // Parsed preview (valid/invalid rows)
+  
+  // Correlation for audit
+  correlationId   String
+  
+  // Error details
+  errors          ImportError[]
+  
+  // Timestamps
+  uploadedAt      DateTime  @default(now())
+  validatedAt     DateTime?
+  confirmedAt     DateTime?
+  completedAt     DateTime?
+  
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@index([firmId])
+  @@index([uploadedById])
+  @@index([status])
+  @@index([importType])
+  @@index([correlationId])
+}
+
+// Individual import errors
+model ImportError {
+  id              String   @id @default(cuid())
+  
+  // Parent job
+  importJobId     String
+  importJob       ImportJob @relation(fields: [importJobId], references: [id], onDelete: Cascade)
+  
+  // Error details
+  rowNumber       Int       // 1-indexed row number in Excel
+  columnName      String?   // Which column caused the error
+  errorCode       String    // Standardized error code
+  errorMessage    String    // Human-readable message
+  
+  // Raw data for debugging (sanitized)
+  rawData         Json?
+  
+  createdAt       DateTime  @default(now())
+
+  @@index([importJobId])
+  @@index([errorCode])
+}
+
+enum ImportType {
+  CLIENT_BULK_IMPORT
+  COMPLIANCE_STATUS_UPDATE
+}
+
+enum ImportJobStatus {
+  UPLOADED          // File uploaded, awaiting parsing
+  VALIDATING        // Parsing and validating in progress
+  PREVIEW_READY     // Validation complete, awaiting confirmation
+  PROCESSING        // Confirmed, inserting records
+  COMPLETED         // Successfully completed
+  PARTIALLY_COMPLETED // Completed with some failures
+  FAILED            // Failed entirely
+  CANCELLED         // Cancelled by user
 }
 
 
